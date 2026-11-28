@@ -366,6 +366,8 @@ In the running VM you started up:
 
   ### NOTES -------------------
   # enable network in host
+  ip link set br0 up
+  ip link set enp3s0 master br0
   virsh attach-interface jlm-test-vm bridge br0 --model virtio --config
   virsh net-list --all
   virsh net-autostart default
@@ -378,6 +380,7 @@ In the running VM you started up:
   virsh net-define br0.xml
   virsh net-start br0
   virsh net-autostart br0
+
 
   # https://wiki.debian.org/KVM#Setting_up_bridge_networking
   # https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/virtualization_host_configuration_and_guest_installation_guide/chap-virtualization_host_configuration_and_guest_installation_guide-network_configuration
