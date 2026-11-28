@@ -1,6 +1,6 @@
 # Using SEV VM's with the Certifier
 
-In this description, we use a number if exported variables.
+debian-13-generic-amd64-20261123-2671.qcow2.oldIn this description, we use a number if exported variables.
 
 $HOST_CERTIFIER_ROOT is the top level directory for the Certifier
 repository on a development machine.  This is
@@ -318,7 +318,7 @@ virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow
   --root-password password:certifier \
   --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub \
   --timezone America/Los_Angeles \
-  --hostname certifier-vm-host
+  --guestname certifier-vm-guest
 
 #   You can copy files here too
 #     --upload local-config.conf:/etc/app/config.conf
@@ -357,8 +357,27 @@ Note that the NW installed is virbr0.
 
 Copy from the host machine with the certifier to the VM.
 
-In the runnig VM you started up:
+In the running VM you started up:
+
 ```script
+
+  # enable network in host
+  virsh net-list --all
+  virsh net-autostart default
+  virsh net-list --all
+  virsh attach-interface --domain certifier-vm-guest --type network --source default --model virtio --config --live
+
+  # enable copy/paste in VM
+  apt install spice-vdagent
+
+  # defines
+  export VM_CERTIFIER_ROOT=/home/certifier
+  export HOST_FS=/
+  export HOST_FS=/
+  pushd $CERTIFIER_ROOT
+    cd ../virtee/snpguest
+    export SNPTOOL_DIR=$(pwd)
+  popd
   mkdir $VM_CERTIFIER_ROOT/bin
   chown certifier $VM_CERTIFIER_ROOT/bin
   mkdir $VM_CERTIFIER_ROOT/app
@@ -369,6 +388,7 @@ In the runnig VM you started up:
   cp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utilities.exe $VM_CERTIFIER_ROOT/bin
   cp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe $VM_CERTIFIER_ROOT/bin
   cp $HOST_EXAMPLE_DIR/startup_program.exe $VM_CERTIFIER_ROOT/bin
+  # We use snpguest in the VM to retrieve ARK, ASK and VCEK certs.
   cp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
 
@@ -492,8 +512,8 @@ Now, rebuild the archive:
 ```script
 pushd $VM_INITRAM_DIR
 cd ..
-scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-host:$HOST_EXAMPLE_DIR
-scp $VM_FS/boot/vimlinz certifier@vm-certifier-host:$HOST_EXAMPLE_DIR
+scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR
+scp $VM_FS/boot/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR
 ```
 
 Now you have the files for your vm.
