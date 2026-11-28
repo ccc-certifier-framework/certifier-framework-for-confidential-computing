@@ -322,6 +322,7 @@ virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow
 
 #   You can copy files here too
 #     --upload local-config.conf:/etc/app/config.conf
+#     --install vim,curl,qemu-guest-agent
 ```
 
 Next, import the image as a VM in your KVM using virt-manager.
@@ -362,11 +363,32 @@ In the running VM you started up:
 
 ```script
 
+  ### NOTES -------------------
   # enable network in host
-  virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
+  virsh attach-interface jlm-test-vm bridge br0 --model virtio --config
   virsh net-list --all
   virsh net-autostart default
+  virsh net-start default
   virsh net-list --all
+  iptables -vnL
+  ip addr
+  ls /sys/class/net
+
+  # virsh net update
+  # virsh net-start default
+  # virsh net-dumpxml default
+  # ip link add virbr0 type bridge
+  # ip link set virbr0 up
+  # ip route show
+  # ip link set br0 up
+  # ip link set enp1s0 up
+  # netplan status
+  # ip -br link show
+  # systemctl enable --now systemd-networkd
+  # networkctl reload
+  # virt-install --name jlm-test-vm --ram 4096 --vcpus 2 --disk size=20  --network bridge=br0,model=virtio
+  # virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
+  ### --------------------------------------------
 
   # enable copy/paste in VM
   apt install spice-vdagent
