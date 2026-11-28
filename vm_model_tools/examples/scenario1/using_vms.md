@@ -318,7 +318,7 @@ virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow
   --root-password password:certifier \
   --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub \
   --timezone America/Los_Angeles \
-  --guestname certifier-vm-guest
+  --hostname certifier-vm-guest
 
 #   You can copy files here too
 #     --upload local-config.conf:/etc/app/config.conf
@@ -326,6 +326,7 @@ virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow
 
 Next, import the image as a VM in your KVM using virt-manager.
 You may have to be root to do this.  I called my vm jlm-test-vm.
+Disk is /dev/vda.
 
 
 ### Step 2 - Run the VHD under a hypervisor
@@ -362,10 +363,10 @@ In the running VM you started up:
 ```script
 
   # enable network in host
+  virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
   virsh net-list --all
   virsh net-autostart default
   virsh net-list --all
-  virsh attach-interface --domain certifier-vm-guest --type network --source default --model virtio --config --live
 
   # enable copy/paste in VM
   apt install spice-vdagent
