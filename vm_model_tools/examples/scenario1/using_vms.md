@@ -320,9 +320,10 @@ virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow
   --timezone America/Los_Angeles \
   --hostname certifier-vm-guest
 
+# --network bridge=br0,model=virtio
+# --install vim,curl,qemu-guest-agent
 #   You can copy files here too
 #     --upload local-config.conf:/etc/app/config.conf
-#     --install vim,curl,qemu-guest-agent
 ```
 
 Next, import the image as a VM in your KVM using virt-manager.
@@ -374,6 +375,13 @@ In the running VM you started up:
   ip addr
   ls /sys/class/net
 
+  virsh net-define br0.xml
+  virsh net-start br0
+  virsh net-autostart br0
+
+  # https://wiki.debian.org/KVM#Setting_up_bridge_networking
+  # https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/virtualization_host_configuration_and_guest_installation_guide/chap-virtualization_host_configuration_and_guest_installation_guide-network_configuration
+  # virsh list --all
   # virsh net update
   # virsh net-start default
   # virsh net-dumpxml default
@@ -386,8 +394,15 @@ In the running VM you started up:
   # ip -br link show
   # systemctl enable --now systemd-networkd
   # networkctl reload
-  # virt-install --name jlm-test-vm --ram 4096 --vcpus 2 --disk size=20  --network bridge=br0,model=virtio
+  # virt-install --name jlm-test-vm --osinfo debian13 --network bridge=br0,model=virtio
   # virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
+  # systemctl disable systemd-networkd
+  # systemctl mask systemd-networkd
+  # systemctl stop systemd-networkd
+  # apt install network-manager
+  # systemctl unmask NetworkManager
+  # systemctl enable NetworkManager
+  # systemctl start NetworkManager
   ### --------------------------------------------
 
   # enable copy/paste in VM
