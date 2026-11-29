@@ -122,3 +122,19 @@ sudo virt-install \
     --noautoconsole
 
 nocloud. Built without cloud-init (uses a passwordless root login by default) for local testing where you configure networking manually
+
+
+Here are complete, ready-to-use network-config (Netplan v2) templates for Debian 13:
+Ubuntu (Netplan): /etc/netplan/*.yaml.
+
+yaml
+network:
+  version: 2
+  ethernets:
+    id0:
+      match:
+        driver: virtio_net
+      dhcp4: true
+      dhcp6: false
+
+
