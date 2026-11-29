@@ -1,0 +1,124 @@
+# create a Storage Pool directory
+root@dlp:~# mkdir -p /var/kvm/images
+root@dlp:~# virt-install \
+--name jlm-test-vm \
+--ram 4096 \
+--disk path=/var/kvm/images/debian13.img,size=20 \
+--vcpus 2 \
+--os-variant debian13 \
+--network bridge=br0 \
+--graphics none \
+--console pty,target_type=serial \
+--location /home/debian-13.0.0-amd64-DVD-1.iso \
+--extra-args 'console=ttyS0,115200n8 serial' 
+
+# installation starts
+# after this, installation proceeds with the common procedure
+Starting install...
+Retrieving file vmlinuz...                                  | 6.5 MB  00:00
+Retrieving file initrd.gz...                                |  17 MB  00:00
+Allocating 'debian13.img'                                   |  20 GB  00:00
+.....
+.....
+
+# once the installation is complete, return to the host and shut down the guest
+root@dlp:~# virsh shutdown debian13
+# mount the guest area and enable the service
+root@dlp:~# guestmount -d debian13 -i /mnt
+root@dlp:~# ln -s /mnt/lib/systemd/system/getty@.service /mnt/etc/systemd/system/getty.target.wants/getty@ttyS0.service
+root@dlp:~# umount /mnt
+# restart the VM and if you can connect to the console, the installation is complete
+root@dlp:~# virsh start debian13 --console
+
+
+debian login:
+The example of options above means like follows. There are many options for others, make sure with [man virt-install].
+--name	specify the name of Virtual Machine
+--ram	specify the amount of memory of Virtual Machine
+--disk path=xxx,size=xxx	[path=xxx] : specify the location of disks of Virtual Machine (default is [/var/lib/libvirt/images])
+[size=xxx] : specify the amount of disk of Virtual Machine
+--vcpus	specify the virtual CPUs
+--os-variant	specify the kind of GuestOS
+possible to show the list of available OS with the command below
+[# osinfo-query os]
+--network	specify network type of Virtual Machine
+--graphics	specify the kind of graphics
+possible to specify spice, vnc, none and so on
+--console	specify the console type
+--location	specify the location of installation source where from
+--extra-args	specify parameters that are set in Kernel
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+[3]	Move to GuestOS to HostOS with Ctrl + ] key.
+Move to HostOS to GuestOS with a command [virsh console (name of virtual machine)].
+root@debian:~#     # Ctrl + ] key
+root@dlp:~#        # Host's console
+
+root@dlp:~# virsh console debian13    # switch to Guest's console
+Connected to domain 'debian13'
+[4]	It's easy to replicate a copy VM from current VM with a command below.
+root@dlp:~# virt-clone --original debian13 --name template --file /var/kvm/images/template.img
+Allocating 'template.img'                    |  20 GB  00:00:05
+
+# disk image
+root@dlp:~# ll /var/kvm/images/template.img
+
+
+vim /tmp/cloud-init-userdata.yaml
+wget https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+
+#cloud-config
+hostname: debian-trixie
+manage_etc_hosts: true
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: sudo
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyHere user@workstation
+chpasswd:
+  expire: false
+  users:
+    - name: sysadmin
+      password: ChangeMeNow!
+      type: text
+package_update: true
+package_upgrade: true
+packages:
+  - qemu-guest-agent
+  - vim
+  - curl
+
+Generate the cloud-init seed ISO from the user-data file:
+
+cloud-localds /tmp/debian13-seed.img /tmp/cloud-init-userdata.yaml
+
+sudo virt-install \
+    --name debian-trixie \
+    --ram 2048 \
+    --vcpus 2 \
+    --os-variant debian12 \
+    --disk /var/lib/libvirt/images/debian-trixie.qcow2,device=disk,bus=virtio \
+    --disk /var/lib/libvirt/images/debian13-seed.img,device=cdrom \
+    --network bridge=virbr0,model=virtio \
+    --graphics none \
+    --import \
+    --noautoconsole
+
+
+sudo virt-install \
+    --name debian-trixie \
+    --ram 2048 \
+    --vcpus 2 \
+    --os-variant debian12 \
+    --disk /var/lib/libvirt/images/debian-trixie.qcow2,device=disk,bus=virtio \
+    --disk /var/lib/libvirt/images/debian13-seed.img,device=cdrom \
+    --network bridge=virbr0,model=virtio \
+    --graphics none \
+    --import \
+    --noautoconsole
+
+nocloud. Built without cloud-init (uses a passwordless root login by default) for local testing where you configure networking manually

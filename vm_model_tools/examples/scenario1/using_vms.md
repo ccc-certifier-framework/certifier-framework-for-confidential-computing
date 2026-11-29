@@ -366,46 +366,43 @@ In the running VM you started up:
 
   ### NOTES -------------------
   # enable network in host
+
+  # In host
+  systemctl status libvirtd
+  virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
+
+  # Setup bridge in vm  (Doesn't quite work)
+  ip link set enp1s0 up
+  ip address add 192.168.122.1 dev enp1s0
+  ip link add br0 type bridge
   ip link set br0 up
-  ip link set enp3s0 master br0
-  virsh attach-interface jlm-test-vm bridge br0 --model virtio --config
-  virsh net-list --all
-  virsh net-autostart default
-  virsh net-start default
-  virsh net-list --all
-  iptables -vnL
-  ip addr
-  ls /sys/class/net
+  ip link set enp1s0 master br0
+  resolvectl
 
-  virsh net-define br0.xml
-  virsh net-start br0
-  virsh net-autostart br0
+  # virsh net-dumpxml default
+  # ip route show
 
-
-  # https://wiki.debian.org/KVM#Setting_up_bridge_networking
-  # https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/virtualization_host_configuration_and_guest_installation_guide/chap-virtualization_host_configuration_and_guest_installation_guide-network_configuration
+  # cat /etc/resolv.conf
+  # resolvectl dns enp1s0 127.0.0.53 1.1.1.1
+  # systemctl enable --now systemd-resolved
+  # systemctl enable --now named
+  # systemctl status named
+  # systemctl restart systemd-resolved
+  # systemctl enable --now kea-dhcp4-server
+  # qemu-system-x86_64 -hda /path/to/hda.img -device e1000,netdev=net0,mac=$macaddress -netdev tap,id=net0,script=/path/to/qemu-ifup?
+  # virsh edit jlm-test-vm
+  # virsh net-autostart default
+  # virsh net-start default
+  # virsh net-list --all
+  # iptables -vnL
+  # ip addr
+  # ls /sys/class/net
   # virsh list --all
   # virsh net update
   # virsh net-start default
   # virsh net-dumpxml default
-  # ip link add virbr0 type bridge
-  # ip link set virbr0 up
-  # ip route show
-  # ip link set br0 up
-  # ip link set enp1s0 up
-  # netplan status
-  # ip -br link show
-  # systemctl enable --now systemd-networkd
-  # networkctl reload
   # virt-install --name jlm-test-vm --osinfo debian13 --network bridge=br0,model=virtio
-  # virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
-  # systemctl disable systemd-networkd
-  # systemctl mask systemd-networkd
-  # systemctl stop systemd-networkd
   # apt install network-manager
-  # systemctl unmask NetworkManager
-  # systemctl enable NetworkManager
-  # systemctl start NetworkManager
   ### --------------------------------------------
 
   # enable copy/paste in VM
