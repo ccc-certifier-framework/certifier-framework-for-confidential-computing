@@ -263,22 +263,10 @@ virsh undefine ubuntu-vm --remove-all-storage
 To create a vm from an ISO (untested):
 
 ```script
-virt-install \
-  --name ubuntu-vm \
-  --ram 2048 \
-  --vcpus 2 \
-    --disk path=/var/lib/libvirt/images/ubuntu-vm.qcow2,size=20 \
-  --os-variant ubuntu22.04 \
-  --network network=default \
-  --graphics vnc,listen=0.0.0.0 \
-  --cdrom /path/to/ubuntu-22.04-live-server-amd64.iso \
-  --boot cdrom
 
-or
-
-# TODO: Change this
-openstack image create \
+virt-install image create \
     --container-format bare \
+    --network bridge=br0,model=virtio
     --disk-format qcow2 \
     --property hw_disk_bus=scsi \
     --property hw_scsi_model=virtio-scsi \
@@ -322,10 +310,9 @@ virt-customize -a /home/jlm/Downloads/debian-13-nocloud-amd64.qcow2 \
   --hostname certifier-vm-guest
 
 # -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow2 \
-# --network bridge=br0,model=virtio
+# --network bridge=br0,model=virtio  # if done via virt-install
 # --install vim,curl,qemu-guest-agent
 #   You can copy files here too
-#     --upload local-config.conf:/etc/app/config.conf
 
 chmod 0600 /etc/netplan/*
 netplan status
@@ -370,7 +357,6 @@ In the running VM you started up:
 
 ```script
 
-  ### NOTES -------------------
   # enable network in host
 
   # In host
@@ -378,13 +364,13 @@ In the running VM you started up:
   virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
 
   # Setup bridge in vm 
-  ip link set enp1s0 up
+  # ip link set enp1s0 up
   ip address add 192.168.122.1 dev enp1s0
   ip link add br0 type bridge
   ip link set br0 up
   ip link set enp1s0 master br0
-  resolvectl
   netplan apply
+  resolvectl
 
   # useful commands:
   #   virsh net-dumpxml default
@@ -393,16 +379,20 @@ In the running VM you started up:
   #   ip addr
   #   ls /sys/class/net
   #   virsh list --all
-  ### --------------------------------------------
 
   # enable copy/paste in VM
   apt install spice-vdagent
+
+  # Copying files
+  apt install openssh-client openssh-server
+  # scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
+  # scp username@vm_ip:/path/to/remote/file path/to/local/directory/  # from vm
 
   # defines
   export VM_CERTIFIER_ROOT=/home/certifier
   export HOST_FS=/
   export HOST_FS=/
-  pushd $CERTIFIER_ROOT
+  pushd $HOST_CERTIFIER_ROOT
     cd ../virtee/snpguest
     export SNPTOOL_DIR=$(pwd)
   popd
@@ -411,20 +401,23 @@ In the running VM you started up:
   mkdir $VM_CERTIFIER_ROOT/app
   chown certifier $VM_CERTIFIER_ROOT/app
 
-  cp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe $VM_CERTIFIER_ROOT/bin
-  cp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe $VM_CERTIFIER_ROOT/bin
-  cp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utilities.exe $VM_CERTIFIER_ROOT/bin
-  cp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe $VM_CERTIFIER_ROOT/bin
-  cp $HOST_EXAMPLE_DIR/startup_program.exe $VM_CERTIFIER_ROOT/bin
+  # check your ip address ip your vm, mine is 192.168.122.112.
+
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utilities.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+
   # We use snpguest in the VM to retrieve ARK, ASK and VCEK certs.
-  cp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
+  scp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
 
-  cp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME $VM_FS/etc/$POLICY_CERT_FILE_NAME
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME $VM_FS/etc/$POLICY_CERT_FILE_NAME
   chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
 
   # Copy (or make) start-script.sh to call at init
-  cp $HOST_EXAMPLE_DIR/start-script.sh $VM_FS/scripts
+  scp $HOST_EXAMPLE_DIR/start-script.sh $VM_FS/scripts
 
   # Your startup-script will also have to obtain the ARK, ASK and
   # VCERT certificates on the real machine.
@@ -433,14 +426,14 @@ In the running VM you started up:
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=$HOST_FS/usr/lib/x86_64-linux-gnu
   export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
-  cp $HOST_LIB/libprotobuf.so.32 $HOST_LIB
-  cp $HOST_LIB/libgflags.so.2.2 $HOST_LIB
-  cp $HOST_LIB/libcrypto.so.3 $HOST_LIB
-  cp $HOST_LIB/libssl.so.3 $HOST_LIB
-  cp $HOST_LIB/libuuid.so.1 $HOST_LIB
-  cp $HOST_LIB/libstdc++.so.6 $HOST_LIB
-  cp $HOST_LIB/libc.so.6 $HOST_LIB
-  cp $HOST_LIB/libz.so.1 $HOST_LIB
+  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libssl.so.3 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libuuid.so.1 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libc.so.6 root@192.168.122.112:$HOST_LIB
+  scp $HOST_LIB/libz.so.1 root@192.168.122.112:$HOST_LIB
 ```
 
 ### Step 4 - Unpack initrd
