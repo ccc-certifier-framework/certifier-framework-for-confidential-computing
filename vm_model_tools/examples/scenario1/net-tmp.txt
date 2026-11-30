@@ -138,3 +138,10 @@ network:
       dhcp6: false
 
 
+
+<interface type="bridge">
+  <mac address="52:54:00:68:c4:38"/>
+  <source bridge="br0"/>
+  <model type="virtio"/>
+  <address type="pci" domain="0x0000" bus="0x02" slot="0x00" function="0x0"/>
+</interface>

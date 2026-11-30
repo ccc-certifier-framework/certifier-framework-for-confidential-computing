@@ -298,9 +298,10 @@ openstack image create \
 ### Step 1 - Download the image and customize it
 
 Use a browser to download a qcow image we get from 
-https://cdimage.debian.org/cdimage/cloud/.  You should get a file named
-something like debian-13-generic-amd64-20261123-2671.qcow2.  The
-installation guide is at https://www.debian.org/releases/trixie/installmanual.
+https://cdimage.debian.org/cdimage/cloud.  You should get a file named
+something like debian-13-generic-amd64-20261123-2671.qcow2 or
+debian-13-nocloud-amd64.qcow2.  The installation guide is at
+https://www.debian.org/releases/trixie/installmanual.
 
 Let's assume the image we downloaded is in ~/Downloads.
 
@@ -314,16 +315,21 @@ Next, fix the image so you can log in.  You may first have to install a tool:
 
 ```script
 
-virt-customize -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow2 \
+virt-customize -a /home/jlm/Downloads/debian-13-nocloud-amd64.qcow2 \
   --root-password password:certifier \
   --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub \
   --timezone America/Los_Angeles \
   --hostname certifier-vm-guest
 
+# -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow2 \
 # --network bridge=br0,model=virtio
 # --install vim,curl,qemu-guest-agent
 #   You can copy files here too
 #     --upload local-config.conf:/etc/app/config.conf
+
+chmod 0600 /etc/netplan/*
+netplan status
+netplan apply
 ```
 
 Next, import the image as a VM in your KVM using virt-manager.
@@ -371,38 +377,22 @@ In the running VM you started up:
   systemctl status libvirtd
   virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
 
-  # Setup bridge in vm  (Doesn't quite work)
+  # Setup bridge in vm 
   ip link set enp1s0 up
   ip address add 192.168.122.1 dev enp1s0
   ip link add br0 type bridge
   ip link set br0 up
   ip link set enp1s0 master br0
   resolvectl
+  netplan apply
 
-  # virsh net-dumpxml default
-  # ip route show
-
-  # cat /etc/resolv.conf
-  # resolvectl dns enp1s0 127.0.0.53 1.1.1.1
-  # systemctl enable --now systemd-resolved
-  # systemctl enable --now named
-  # systemctl status named
-  # systemctl restart systemd-resolved
-  # systemctl enable --now kea-dhcp4-server
-  # qemu-system-x86_64 -hda /path/to/hda.img -device e1000,netdev=net0,mac=$macaddress -netdev tap,id=net0,script=/path/to/qemu-ifup?
-  # virsh edit jlm-test-vm
-  # virsh net-autostart default
-  # virsh net-start default
-  # virsh net-list --all
-  # iptables -vnL
-  # ip addr
-  # ls /sys/class/net
-  # virsh list --all
-  # virsh net update
-  # virsh net-start default
-  # virsh net-dumpxml default
-  # virt-install --name jlm-test-vm --osinfo debian13 --network bridge=br0,model=virtio
-  # apt install network-manager
+  # useful commands:
+  #   virsh net-dumpxml default
+  #   ip route show
+  #   iptables -vnL
+  #   ip addr
+  #   ls /sys/class/net
+  #   virsh list --all
   ### --------------------------------------------
 
   # enable copy/paste in VM

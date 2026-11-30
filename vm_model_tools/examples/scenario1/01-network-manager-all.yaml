@@ -1,0 +1,10 @@
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp1s0: # NAT interface
+      match:
+        macaddress: "52:54:00:0d:ef:57"
+      dhcp4: true
+      addresses:
+        - 10.10.10.20/24
