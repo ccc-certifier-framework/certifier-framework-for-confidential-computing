@@ -383,6 +383,9 @@ In the running VM you started up:
   # enable copy/paste in VM
   apt install spice-vdagent
 
+  # on vm
+  mkdir $VM_CERTIFIER_ROOT/bin
+
   # Copying files
   apt install openssh-client openssh-server
   # scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
@@ -402,7 +405,6 @@ In the running VM you started up:
   chown certifier $VM_CERTIFIER_ROOT/app
 
   # check your ip address ip your vm, mine is 192.168.122.112.
-
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utilities.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
