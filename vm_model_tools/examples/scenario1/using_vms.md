@@ -31,10 +31,11 @@ export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 export VM_CERTIFIER_ROOT=/home/certifier
 export VM_INITRAM_DIR=$VM_FS/tmp
 export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
-mkdir $VM_INITRAM_CUSTOMER_FOLDER
 export HOST_FS /    # on the development machine
 export VM_FS /      # in the vm
 ```
+
+We rely on them below.
 
 
 ## Overview
@@ -260,7 +261,7 @@ virsh undefine ubuntu-vm
 virsh undefine ubuntu-vm --remove-all-storage
 ```
 
-To create a vm from an ISO (untested):
+To create a vm using virt-install:
 
 ```script
 
@@ -277,6 +278,14 @@ virt-install image create \
     --public \
     --file debian-13-generic-amd64-20250811-2201.qcow2 \
     debian-13-generic-amd64-20250811-2201.qcow2
+
+virt-install \
+  --name jlm-test-vm\
+  --ram 4096 \
+  --vcpus 2 \
+  --disk path=/var/lib/libvirt/images/vm-nat.qcow2,size=20 \
+  --network network=default,model=virtio \
+  --cdrom /path/to/image.iso
 ```
 
 
@@ -321,7 +330,10 @@ netplan apply
 
 Next, import the image as a VM in your KVM using virt-manager.
 You may have to be root to do this.  I called my vm jlm-test-vm.
-Disk is /dev/vda.
+Disk is /dev/vda.  If you install the vm using virt-manager,
+make sure you pick Network source as br0 as bridge device.  If
+you use virt-install, the argument "--network network=default,model=virtio"
+does this.
 
 
 ### Step 2 - Run the VHD under a hypervisor
@@ -364,6 +376,11 @@ In the running VM you started up:
   virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
 
   # Setup bridge in vm 
+  # Normally, enp1s0 is the ethernet device the NAT sets up.
+
+  # Note: You only have to do this if the NW hasn't started in the VM
+  # In the VM, if you can ping, say microsoft.com, you should skip to
+  # installing  SW in the VM.
   # ip link set enp1s0 up
   ip address add 192.168.122.1 dev enp1s0
   ip link add br0 type bridge
@@ -380,46 +397,74 @@ In the running VM you started up:
   #   ls /sys/class/net
   #   virsh list --all
 
-  # enable copy/paste in VM
+  # install new software
+  apt update
+  apt install openssh-client openssh-server
+  # To use scp:
+  #   scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
+  #   scp username@vm_ip:/path/to/remote/file path/to/local/directory/  # from vm
+
+  # Optionally, enable copy/paste in VM
   apt install spice-vdagent
 
-  # on vm
-  mkdir $VM_CERTIFIER_ROOT/bin
-
-  # Copying files
+  # Install SW to do file copying
   apt install openssh-client openssh-server
   # scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
   # scp username@vm_ip:/path/to/remote/file path/to/local/directory/  # from vm
 
-  # defines
-  export VM_CERTIFIER_ROOT=/home/certifier
-  export HOST_FS=/
-  export HOST_FS=/
+  # Make sure snpguest is installed
+  The snpguest tool has to be compiled with rust, if you don't have the rust environment on
+  your machine, install it:
+
+```shell
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+    source "$HOME/.cargo/env"
+```
+
+Now download the snpguest tool:
+
+```shell
+  pushd $HOST_CERTIFIER_ROOT
+    cd ../virtee
+    git clone https://github.com/virtee/snpguest.git
+    cd snpguest
+    cargo build -r
+    # Check
+    sudo ./snpguest ok
+  popd
+```
+
+  # defines on host
   pushd $HOST_CERTIFIER_ROOT
     cd ../virtee/snpguest
     export SNPTOOL_DIR=$(pwd)
   popd
-  mkdir $VM_CERTIFIER_ROOT/bin
-  chown certifier $VM_CERTIFIER_ROOT/bin
-  mkdir $VM_CERTIFIER_ROOT/app
-  chown certifier $VM_CERTIFIER_ROOT/app
 
-  # check your ip address ip your vm, mine is 192.168.122.112.
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utilities.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
-  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.112:$VM_CERTIFIER_ROOT/bin
+  #defines on Host
+  export VM_APP_DIR=/home/certifier
+  mkdir $VM_APP_DIR/bin
+  chown certifier $VM_APP_DIR/bin
+  mkdir $VM_APP_DIR/app
+  chown certifier $VM_APP_DIR/app
+
+  # check your ip address ip the vm, mine is 192.168.122.105.
+  # we assume you've already built the certifier
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.105:$VM_APP_DIR/bin
 
   # We use snpguest in the VM to retrieve ARK, ASK and VCEK certs.
   scp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
 
-  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME $VM_FS/etc/$POLICY_CERT_FILE_NAME
+  export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.105:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
   chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
 
   # Copy (or make) start-script.sh to call at init
-  scp $HOST_EXAMPLE_DIR/start-script.sh $VM_FS/scripts
+  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/app/scripts
 
   # Your startup-script will also have to obtain the ARK, ASK and
   # VCERT certificates on the real machine.
@@ -427,16 +472,44 @@ In the running VM you started up:
   # Copy needed libraries into VM filesystem
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=$HOST_FS/usr/lib/x86_64-linux-gnu
-  export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
-  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libssl.so.3 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libuuid.so.1 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libc.so.6 root@192.168.122.112:$HOST_LIB
-  scp $HOST_LIB/libz.so.1 root@192.168.122.112:$HOST_LIB
+  # if different: export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
+  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libssl.so.3 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libuuid.so.1 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libc.so.6 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libz.so.1 root@192.168.122.105:$HOST_LIB
 ```
+#### Notes on networking
+
+In a KVM/QEMU setup, a network bridge starts through your host's network manager
+or libvirt service—not inside the guest VM itself. The bridge acts as a virtual
+Layer 2 switch on the host, and when a VM starts, its virtual network interface
+(vnetX) attaches to that bridge.
+
+1. Host network service brings up the bridge (br0)
+   A persistent bridge (such as br0) is usually created via NetworkManager
+     (nmcli or nmtui), Netplan, or systemd-networkd.
+   When the host boots (or when you apply/activate the network profile),
+     the host brings the bridge interface up, attaches the physical
+     Ethernet interface as a member/slave, and assigns the IP configuration
+     to the bridge rather than the raw Ethernet port.  (Note: If you use libvirt's
+         default NAT network, libvirtd starts its own virtual bridge, typically
+         virbr0, automatically when the network is set to autostart.)
+2. VM startup plugs a tap/vnet interface into the bridge
+    When you start a KVM guest configured to use the bridge (via virt-manager,
+       virsh, or virt-install), QEMU/libvirt creates a virtual tap/vnet interface
+       for that VM and links it into the bridge.
+    For unprivileged (qemu:///session) VMs using a bridge helper,
+       /usr/lib/qemu/qemu-bridge-helper (with SUID permissions) and
+       /etc/qemu/bridge.conf allow the VM process to attach to an allowed bridge.
+3. Guest VM gets on the network
+    Once attached to the bridge, the guest VM sends traffic directly onto the
+       bridged network segment and typically receives an IP address from the
+       local router's DHCP server (or uses a static IP on that subnet).
+
 
 ### Step 4 - Unpack initrd
 
