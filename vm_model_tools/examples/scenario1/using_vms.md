@@ -344,7 +344,9 @@ Start the vm:
 virtsh jlm-test-vm
 ```
 
-Now log in as root and add certifier user:
+or run it from the virt-manager.
+
+Now log in to the as root and add certifier user:
 
 ```script
 adduser certifier
@@ -358,29 +360,21 @@ cd  $HOST_EXAMPLE_DIR
 g++ -o startup_program.exe startup_program.cc
 ```
 
-Note that the NW installed is virbr0.
+### Step 3 - Enable networking
 
-
-### Step 3 - Copy the programs, scripts, files and libraries you need to the VM image
-
-Copy from the host machine with the certifier to the VM.
+Enable networking in the VM.  Note: This is done automatically and is included as
+informative.  Generally, you should NOT do this and skip to 4.
 
 In the running VM you started up:
 
 ```script
 
-  # enable network in host
-
-  # In host
-  systemctl status libvirtd
-  virsh attach-interface --domain jlm-test-vm --type network --source default --model virtio --config --live
-
-  # Setup bridge in vm 
   # Normally, enp1s0 is the ethernet device the NAT sets up.
 
   # Note: You only have to do this if the NW hasn't started in the VM
   # In the VM, if you can ping, say microsoft.com, you should skip to
   # installing  SW in the VM.
+  # Normally, enp1s0 is the ethernet device the NAT sets up.
   # ip link set enp1s0 up
   ip address add 192.168.122.1 dev enp1s0
   ip link add br0 type bridge
@@ -396,31 +390,31 @@ In the running VM you started up:
   #   ip addr
   #   ls /sys/class/net
   #   virsh list --all
+```
 
-  # install new software
-  apt update
-  apt install openssh-client openssh-server
-  # To use scp:
-  #   scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
-  #   scp username@vm_ip:/path/to/remote/file path/to/local/directory/  # from vm
+### Step 4 - Define some useful variables and install some software in the VM
 
-  # Optionally, enable copy/paste in VM
-  apt install spice-vdagent
+If you have not already defined the following variables, do so:
 
-  # Install SW to do file copying
-  apt install openssh-client openssh-server
-  # scp path/to/local/file username@vm_ip:/path/to/remote/directory/  # to vm
-  # scp username@vm_ip:/path/to/remote/file path/to/local/directory/  # from vm
+```script
+  export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
+  export VM_CERTIFIER_ROOT=/home/certifier
+  export VM_INITRAM_DIR=$VM_FS/tmp
+  export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
+  export HOST_FS /    # on the development machine
+  export VM_FS /      # in the vm
+  export VM_APP_DIR=/home/certifier
+``` 
 
-  # Make sure snpguest is installed
-  The snpguest tool has to be compiled with rust, if you don't have the rust environment on
-  your machine, install it:
+  Make sure snpguest is installed.  The snpguest tool has to be compiled with rust,
+  if you don't have the rust environment on the host and you haven't built snpguest
+  on this machine yet, install it:
 
 ```shell
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
     source "$HOME/.cargo/env"
 ```
-
 Now download the snpguest tool:
 
 ```shell
@@ -428,19 +422,14 @@ Now download the snpguest tool:
     cd ../virtee
     git clone https://github.com/virtee/snpguest.git
     cd snpguest
+    export SNPTOOL_DIR=$(pwd)
     cargo build -r
     # Check
     sudo ./snpguest ok
   popd
 ```
 
-  # defines on host
-  pushd $HOST_CERTIFIER_ROOT
-    cd ../virtee/snpguest
-    export SNPTOOL_DIR=$(pwd)
-  popd
-
-  #defines on Host
+  # Set up some directories on the VM
   export VM_APP_DIR=/home/certifier
   mkdir $VM_APP_DIR/bin
   chown certifier $VM_APP_DIR/bin
@@ -451,6 +440,21 @@ Now download the snpguest tool:
   mkdir $VM_APP_DIR/libs
   chown certifier $VM_APP_DIR/libs
 
+  Install openssh programs for file transfer:
+
+```script
+  apt update
+  apt install openssh-client openssh-server
+
+  # Optionally, enable copy/paste in VM
+  apt install spice-vdagent
+```
+
+### Step 5 - Copy the programs, scripts, files and libraries you need to the VM image
+
+Copy files from the host machine with the certifier to the VHD.
+
+```script
   # check your ip address ip the vm, mine is 192.168.122.105.
   # we assume you've already built the certifier
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.105:$VM_APP_DIR/bin
@@ -458,28 +462,41 @@ Now download the snpguest tool:
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.105:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.105:$VM_APP_DIR/bin
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.105:$VM_APP_DIR/bin
+```
 
-  # We use snpguest in the VM to retrieve ARK, ASK and VCEK certs.
+```script
+  # Copy snpguest to the VM to retrieve ARK, ASK and VCEK certs.
   scp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
+```
 
+```script
+  # Copy the policy cert
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.105:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
   chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
+```
 
-  # Copy (or make) start-script.sh to call at init
-  # scripts and helpers including startup script
+
+```script
+  # Copy start-script.sh to call from systemd
+  # and other scripts and helpers.
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.105:$VM_APP_DIR/scripts
+```
 
-  # Your startup-script will also have to obtain the ARK, ASK and
-  # VCERT certificates on the real machine.
+```script
+  # Copy startup service descriptor for systemd
+  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.105:$VM_APP_DIR/scripts
+```
 
-  # Copy needed libraries into VM filesystem
+```script
+  # Copy needed libraries into VM filesystem for staging
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
-  export HOST_LIB=$HOST_FS/usr/lib/x86_64-linux-gnu
+  export HOST_LIB=/usr/lib/x86_64-linux-gnu  # on host machine
+
   # if different: export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
   scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$VM_APP_DIR/libs
   scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$VM_APP_DIR/libs
@@ -520,7 +537,7 @@ Layer 2 switch on the host, and when a VM starts, its virtual network interface
        local router's DHCP server (or uses a static IP on that subnet).
 
 
-### Step 4 - Unpack initrd
+### Step 6 - Unpack initrd
 
 You should install the intram tools:
 
@@ -562,7 +579,7 @@ You should see something like this:
   drwxr-xr-x  4 jlm jlm 4096 Nov  3 12:08 var
 
 
-### Step 5 - Copy the needed files into initrd
+### Step 7 - Copy the needed files into initrd
 
 Copy the files needed in initrd:
 
@@ -582,7 +599,7 @@ chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
 cp $VM_FS/etc/$POLICY_CERT_FILE_NAME $INITRAM_CUSTOM_FOLDER/etc
 ```
 
-### Step 6 - Modify the init script in the initrd filesystem
+### Step 8 - Modify the init script in the initrd filesystem
 
 Changes to init ($VM_INITRAM_CUSTOM_FOLDER/init)
   Edit $VM_INITRAM_CUSTOM_FOLDER/init
@@ -593,7 +610,7 @@ Changes to init ($VM_INITRAM_CUSTOM_FOLDER/init)
   During boot none of the rest of the init file matters so you can comment it out.
 
 
-### Step 7 - Repack initrd
+### Step 9 - Repack initrd
 
 Finally we will recompress initrd.img.
 
@@ -612,7 +629,7 @@ Now, rebuild the archive:
   find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
 ```
 
-### Step 8 - Copy the resulting kernel image and initrd for distribution
+### Step 10 - Copy the resulting kernel image and initrd for distribution
 
 ```script
 pushd $VM_INITRAM_DIR
@@ -623,14 +640,9 @@ scp $VM_FS/boot/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR
 
 Now you have the files for your vm.
 
-### Step 9 --- Run the new vm
+### Step 11 --- Test the new vm you build on a VM
 
-Follow the instructions in instructions.md for the test.  You'll need the ip address for
-the test.  You can get it as follows:
-
-```script
-ip address
-```
+Follow the instructions in instructions.md for the test.
 
 
 ## Step by step instructions with cloud-init
