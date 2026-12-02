@@ -312,7 +312,7 @@ virt-install \
 
 ## Step by step instructions for building the target VM without cloud-init
 
-In the following instructions, there are two Operating systems involvedi
+In the following instructions, there are two Operating systems involved.
 The first is the "Host System," which is typically a development machine
 with the Certifier Framework installed as well a any application specific
 executables and libraries implementing the target application.  The other
@@ -320,7 +320,7 @@ Machine is a VHD based VM running under KVM (on the Host System) which
 we refer to as the VHD System.
 
 
-### Step 1 - Download the image and customize it
+### Step 1 - Download a small Linux image and customize it
 
 Use a browser to download a Trixie qcow image from https://cdimage.debian.org/cdimage/cloud.
 You should get a file named something like debian-13-nocloud-amd64.qcow2.
@@ -435,11 +435,13 @@ If you have not already defined the following variables, do so:
   export VM_APP_DIR=/home/certifier
 ``` 
 
-Make sure snpguest is installed on your host.
+#### Make sure snpguest is installed on your host.
 
-The snpguest tool has to be compiled with rust, if you don't
-have the rust environment on the host and you haven't built
-snpguest on this machine yet, install it:
+If you already have snpguest on the VHD system, skip this step.
+
+The snpguest tool has to be compiled with rust, if you don't have the rust
+environment on the host and you haven't built snpguest on this machine yet,
+install it:
 
 ```shell
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -460,7 +462,10 @@ Now download the snpguest tool:
   popd
 ```
 
-  Set up some directories on the VM for future use:
+
+#### Set up directories and install some software
+
+Set up some directories on the VM for future use:
 
 ```script
   export VM_APP_DIR=/home/certifier
@@ -474,15 +479,18 @@ Now download the snpguest tool:
   chown certifier $VM_APP_DIR/libs
 ```
 
-  Install openssh programs for file transfer:
+Install openssh programs on the VHD for file transfer, we assume these are
+already installed on the Host system:
 
 ```script
+  # Install ssh programs
   apt update
   apt install openssh-client openssh-server
 
   # Optionally, enable copy/paste in VM
   apt install spice-vdagent
 ```
+
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
@@ -523,6 +531,7 @@ Copy files from the host machine with the certifier to the staging area on the V
   scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.105:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.105:$VM_APP_DIR/bin
 ```
 
 ```script
@@ -629,7 +638,7 @@ First, make one more staged file on the VHD:
 
 ```script
   cat $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
-  scp $VM_CERTIFIER_ROOT/app/domain_name root@192.168.122.105:
+  scp $VM_CERTIFIER_ROOT/app/domain_name root@192.168.122.105:/etc
 ```
 
 Now move the staged files into their final locations on the VHD:
