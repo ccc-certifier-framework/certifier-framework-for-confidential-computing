@@ -670,6 +670,8 @@ On the VM, /home/certifier should be a symbolic link to /root/home/certifier
 and there should be initialized directories there. /root is the mount point
 for the read/write disk mounted by init on the target system.
 
+QUESTION:  Do we need to copy anything from /var or /opt or anything else.
+
 
 ### Step 8 - Modify the init script in the initrd filesystem
 
@@ -715,14 +717,15 @@ Now, rebuild the archive:
 ```script
 pushd $VM_INITRAM_DIR
   cd ..
-  mkdir $$HOST_EXAMPLE_DIR/distribution || true
+  mkdir $HOST_EXAMPLE_DIR/distribution || true
 
   scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
   scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
 popd
 ```
 
-Congratulations, yo unow you have the files for your target VM.
+Congratulations, you now you have the files for your target VM in
+$HOST_EXAMPLE_DIR/distribution.
 
 
 ### Step 12 - Test the new vm you build on a VM
