@@ -446,6 +446,10 @@ Now download the snpguest tool:
   chown certifier $VM_APP_DIR/bin
   mkdir $VM_APP_DIR/app
   chown certifier $VM_APP_DIR/app
+  mkdir $VM_APP_DIR/scripts
+  chown certifier $VM_APP_DIR/scripts
+  mkdir $VM_APP_DIR/libs
+  chown certifier $VM_APP_DIR/libs
 
   # check your ip address ip the vm, mine is 192.168.122.105.
   # we assume you've already built the certifier
@@ -464,7 +468,11 @@ Now download the snpguest tool:
   chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
 
   # Copy (or make) start-script.sh to call at init
-  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/app/scripts
+  # scripts and helpers including startup script
+  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.105:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.105:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.105:$VM_APP_DIR/scripts
 
   # Your startup-script will also have to obtain the ARK, ASK and
   # VCERT certificates on the real machine.
@@ -473,15 +481,16 @@ Now download the snpguest tool:
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=$HOST_FS/usr/lib/x86_64-linux-gnu
   # if different: export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
-  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libssl.so.3 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libuuid.so.1 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libc.so.6 root@192.168.122.105:$HOST_LIB
-  scp $HOST_LIB/libz.so.1 root@192.168.122.105:$HOST_LIB
+  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libssl.so.3 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libuuid.so.1 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libc.so.6 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libz.so.1 root@192.168.122.105:$VM_APP_DIR/libs
 ```
+
 #### Notes on networking
 
 In a KVM/QEMU setup, a network bridge starts through your host's network manager
