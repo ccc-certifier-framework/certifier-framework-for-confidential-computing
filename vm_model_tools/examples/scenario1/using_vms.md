@@ -1,6 +1,9 @@
 # Using SEV VM's with the Certifier
 
-debian-13-generic-amd64-20261123-2671.qcow2.oldIn this description, we use a number if exported variables.
+Here we describe building a measure VM for use as an SEV environment
+for a protected vm using the Certifier.
+
+## Some definitions
 
 $HOST_CERTIFIER_ROOT is the top level directory for the Certifier
 repository on a development machine.  This is
@@ -23,90 +26,103 @@ We also use:
   $HOST_FS to mean "/" on the developer's machine.
   $VM_FS to mean "/" on the developer's machine.
 
-Here are the defines
+Here are the defines we often refer to:
 
 ```script
 export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
 export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 export VM_CERTIFIER_ROOT=/home/certifier
-export VM_INITRAM_DIR=$VM_FS/tmp
+export VM_INITRAM_DIR=$HOST_CERTIFIER_ROOT/tmp
 export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
+```
+
+All these refer to files on the Host system.
+
+There are a couple of more which are used to distinguish between files on
+the Host filesystem, and the VHD filesystem.  They are:
+
+```script
 export HOST_FS /    # on the development machine
 export VM_FS /      # in the vm
 ```
 
-We rely on them below.
+If you build a VM as part of running the automated SEV test in $HOST_EXAMPLE_DIR,
+in principle, you need not read this document.  The instructions in
+"instructions.md" there are complete.  For the tests in $HOST_EXAMPLE_DIR,
+the test  scripts do all the work we describe here.  This document helps
+describe those scripts and can serve as a guide for building your own VM
 
 
 ## Overview
 
-Everything upon which the security of the certifier relies on including
-the code and all critical data used by the VM and the (Linux)
-VM policy must configured correctly and measured.  In a VM, any program that
-can access the the Certifier primitives (like cf_utility.exe) must
-be part of a measurement and so should start up scripts as well as
-the policy certificates for the security domains the VM operates in.
-These measured quantities ahould not be mutable.
+The security of Certifier based protection relies on including the code and all
+critical data used by the target VM being run under SEV being measured.
+This includes any VM policy in the Linux target.  In a Certifier protected
+VM environment, any program that can access the the Certifier primitives
+(like cf_utility.exe) must be part of a measurement (or verified in another
+way before being run) and so should start up scripts as well as the policy
+certificates for the security domains the VM operates in.  These measured
+quantities are not be mutable once the target VM is built.  The resulting
+measurement of the target VM is the "trust anchor" that is attested to
+and compared to the security domain rules in which it runs by the Certifier
+Policy Server.
 
-For the tests in $HOST_EXAMPLE_DIR, the scripts do all this.  This
-document helps describe those scripts and can serve as a guide for
-building your own VM.
+The approach we use in these examples to fulfill the requirement stated above
+is to build a locked-down and entirely memory resident operating system and
+system disk containing all security related programs and configuration.
+The measurement then consists of measuring the kernel image (vmlinuz) and
+the filesystem (initrd.img).  This RAM based "disk" approach is also used
+by Android and many embedded systems.  There are other approaches to achieving
+this requirement that are described elsewhere.
 
-The approach described here is to build a locked-down and entirely memory
-resident operating system and system disk containing all security related
-programs and configuration.  Measurement then consists of measuring
-the kernel image (vmlinuz) and the filesystem (initrd.img).  For testing,
-we allow root logind via ssh but in a real VM you'd NOT do that.
+Building a VM to use the Certifier using our approach requires building a
+bootable kernel consisting of a compressed kernel (vmlinuz) and a persistant
+file system in initrd containing all the executables and "trusted"
+configuration files.  We use the terms "initrd" and intramfs" interchangeably
+although there are some differences.
 
-Building a VM to use the Certifier using this approach requires
-You must build a bootable kernel consisting of a compressed kernel
-(vmlinuz) and an initial (and in some cases persistant) file system
-initrd (or initramfs, we use these terms interchangeably although there
-are some differences).
-
-To run such a VM:
+To run such a target VM:
 
   1. You must use a secure measured hypervisor that is sev enlightened (when
   using SNP).  This hypervisor should be measured (to avoid single
   stepping attacks).  {describe in appendix later]
   2. Use the bootable kernel consisting of a compressed kernel
   (vmlinuz) and an initial (and in some cases persistant) file system
-  initrdd, described above.
+  initrd, described above.
   3. You must supply the hypervisor with a virutalization shim and a
-  command line for the kernel you are booting.
+  command line for the kernel you are booting.  This is usually QEMU
+  but eventually, we'd like to use Firecracker.
 
-To build the VM in step 2, you will need to start with a "small" Linux OS.
-You can build your own but we will start with an existing one.  We use a
-small Debian OS called Trixie, which is an AMD SEV-enabled server
-(either bare metal or a confidential VM guest), based on 64 bit Debian 13.
+To build the VM in step 2, we need to start with a "small" Linux OS.  You
+could build our own but we will start with an existing one from Debian
+called Trixie. Trixie is an AMD SEV-enabled server (either bare metal or
+a confidential VM guest), based on 64 bit Debian 13.
 
-You could start with an ISO and install it into a real or virtual disk
-(for Trixie, get it at Link: https://www.debian.org/download) but we start
-with a prebuilt virtual disk (get it at
-https://cdimage.debian.org/cdimage/cloud/).  We'll do the latter.
+You could also start with a Trixie  ISO and install it into a real or virtual
+disk (for Trixie, get it at Link: https://www.debian.org/download) but we start
+with a prebuilt virtual disk (get it at https://cdimage.debian.org/cdimage/cloud/).
 
-After we get the virtual disk configured properly for the test, we use
-these files to populate an initrd file system which contains everything
-we need to measure.  The resulting vlinuz and initrd constitute the final
-VM.  This RAM based "disk" approach is also used by Android and many
-embedded systems like routers.
-
+After we get the virtual disk for an intermediate VHD configured properly, we use
+these files to populate the final initrd filesystem for the "target VM."
+This initrd file system which contains everything we need to measure; the
+resulting vmlinuz and initrd constitute the final target VM.  This RAM based
+"disk" approach is also used by Android and many embedded systems like routers.
 
 Instructions for building and running the VM follow.
 
 
-## Install KVM (if you haven't already)
+## Step 0 --- Install KVM (if you haven't already)
 
-Most people already have a KVM installed.  If not, do the following on
-your development machine.
+Most people already have a KVM installed.  If not, do the following on their
+Host system.  If you already have a working KVM on your machine, skip to Step 1.
 
-Install the required packages, make sure KVM is sev enabled.
+First, install the required packages, make sure KVM is sev enabled.
 
 ```script
 sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu qemu-kvm cpu-checker qemu-img libvirt-daemon-system qemu-utils
 '''
 
-Step 2: Check virtualization capabilities
+### Check virtualization capabilities
 
 Execute the following command to make sure your processor supports virtualisation capabilities:
 
@@ -127,7 +143,7 @@ Setup guest services:
   sudo systemctl start libvirtd  # if it hasn't already started
 ```
 
-1. Check Virtualization Support
+### Check Virtualization Support
 
 ```script
 egrep -c '(vmx|svm)' /proc/cpuinfo
@@ -136,65 +152,67 @@ lscpu | grep Virtualization
 nproc
 ```
 
-2. Check KVM module is available
+### Check KVM module is available
 
 ```script
 lsmod | grep kvm
 ```
 
-3. If virtualization is disabled, enable it in BIOS/UEFI settings.
+If virtualization is disabled, enable it in BIOS/UEFI settings.
 
-4. Install KVM and Tools
+### Install KVM and Tools
 
 ```script
-# Install
-sudo apt update
-sudo apt install qemu-system libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
-# Verify installation
-virsh --version
-qemu-system-x86_64 --version
+  # Install
+  sudo apt update
+  sudo apt install qemu-system libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
+  # Verify installation
+  virsh --version
+  qemu-system-x86_64 --version
 ```
 
-5. Configure User Permissions
+### Configure User Permissions
 
 ```script
 # Add your user to libvirt and kvm groups
-sudo usermod -aG libvirt $USER
-sudo usermod -aG kvm $USER
+  sudo usermod -aG libvirt $USER
+  sudo usermod -aG kvm $USER
 ```
 
-6. Apply changes (or log out and back in)
+### Apply changes (or log out and back in)
 
 ```script
-sudo apt install util-linux-extra
-newgrp libvirt
-# Start libvirt daemon
-sudo systemctl start libvirtd
+  sudo apt install util-linux-extra
+  newgrp libvirt
+  # Start libvirt daemon
+  sudo systemctl start libvirtd
 ```
 
-7. Enable on boot
+### Enable on boot
+
 ```script
-sudo systemctl enable libvirtd
+  sudo systemctl enable libvirtd
 ```
 
-8. Check status
+### Check status
+
 ```script
 sudo systemctl status libvirtd
 ```
 
-10. Check KVM is working
+### Check KVM is working
 
 ```script
 virsh list --all
 ```
 
-11. Check default network
+### Check default network
 
 ```script
 virsh net-list --all
 ```
 
-12. If default network is inactive, start it
+### If default network is inactive, start it
 
 ```script
 sudo virsh net-start default
@@ -216,7 +234,7 @@ virt-manager
 virsh list --all
 ```
 
-Some commands you might use are:
+### Some commands you might use
 
 ```script
 # List all VMs
@@ -265,6 +283,8 @@ To create a vm using virt-install:
 
 ```script
 
+# This is notional for now.
+
 virt-install image create \
     --container-format bare \
     --network bridge=br0,model=virtio
@@ -289,26 +309,33 @@ virt-install \
 ```
 
 
-## Step by step instructions without cloud-init
+
+## Step by step instructions for building the target VM without cloud-init
+
+In the following instructions, there are two Operating systems involvedi
+The first is the "Host System," which is typically a development machine
+with the Certifier Framework installed as well a any application specific
+executables and libraries implementing the target application.  The other
+Machine is a VHD based VM running under KVM (on the Host System) which
+we refer to as the VHD System.
 
 
 ### Step 1 - Download the image and customize it
 
-Use a browser to download a qcow image we get from 
-https://cdimage.debian.org/cdimage/cloud.  You should get a file named
-something like debian-13-generic-amd64-20261123-2671.qcow2 or
-debian-13-nocloud-amd64.qcow2.  The installation guide is at
-https://www.debian.org/releases/trixie/installmanual.
+Use a browser to download a Trixie qcow image from https://cdimage.debian.org/cdimage/cloud.
+You should get a file named something like debian-13-nocloud-amd64.qcow2.
+The installation guide for Trixie is at https://www.debian.org/releases/trixie/installmanual.
 
 Let's assume the image we downloaded is in ~/Downloads.
 
-First, we'll need to install the initram tools:
+First, we'll need to install the initram tools, if they are not already installed:
 
 ```script
-apt install guestfs-tools
+  apt install guestfs-tools
 ```
 
-Next, fix the image so you can log in.  You may first have to install a tool:
+Next, fix the image so you can log in.  You may first have to install a tool
+called virt-customize.:
 
 ```script
 
@@ -318,22 +345,20 @@ virt-customize -a /home/jlm/Downloads/debian-13-nocloud-amd64.qcow2 \
   --timezone America/Los_Angeles \
   --hostname certifier-vm-guest
 
-# -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow2 \
-# --network bridge=br0,model=virtio  # if done via virt-install
-# --install vim,curl,qemu-guest-agent
-#   You can copy files here too
-
-chmod 0600 /etc/netplan/*
-netplan status
-netplan apply
+  # -a /home/jlm/Downloads/debian-13-generic-amd64-20261123-2671.qcow2 \
+  # --network bridge=br0,model=virtio  # if done via virt-install
+  # --install vim,curl,qemu-guest-agent
+  #   You can copy files here too
+  # chmod 0600 /etc/netplan/*
+  # netplan status
+  # netplan apply
 ```
 
-Next, import the image as a VM in your KVM using virt-manager.
-You may have to be root to do this.  I called my vm jlm-test-vm.
-Disk is /dev/vda.  If you install the vm using virt-manager,
-make sure you pick Network source as br0 as bridge device.  If
-you use virt-install, the argument "--network network=default,model=virtio"
-does this.
+Next, import the image as a VM in your KVM using virt-manager.  You may have
+to be root to do this.  I called my VHD based vm jlm-test-vm.  The
+disk is /dev/vda in the VHD.  You can also use virt-install to build the
+image, but, if you do, remember to include the argument
+"--network network=default,model=virtio".
 
 
 ### Step 2 - Run the VHD under a hypervisor
@@ -341,28 +366,31 @@ does this.
 Start the vm:
 
 ```script
-virtsh jlm-test-vm
+  virtsh jlm-test-vm
 ```
 
 or run it from the virt-manager.
 
-Now log in to the as root and add certifier user:
+Log in to the VM as root and add a certifier user:
 
 ```script
-adduser certifier
-usermod -aG sudo certifier
+  adduser certifier
+  usermod -aG sudo certifier
 ```
+
+Among other things, this will create a directory called /home/certifier
+on the VHD.
 
 We need one more program for testing that we should compile:
 
 ```script
-cd  $HOST_EXAMPLE_DIR
-g++ -o startup_program.exe startup_program.cc
+  cd  $HOST_EXAMPLE_DIR
+  g++ -o startup_program.exe startup_program.cc
 ```
 
 ### Step 3 - Enable networking
 
-Enable networking in the VM.  Note: This is done automatically and is included as
+Note: This is done automatically  by the scripts and is included as
 informative.  Generally, you should NOT do this and skip to 4.
 
 In the running VM you started up:
@@ -407,14 +435,17 @@ If you have not already defined the following variables, do so:
   export VM_APP_DIR=/home/certifier
 ``` 
 
-  Make sure snpguest is installed.  The snpguest tool has to be compiled with rust,
-  if you don't have the rust environment on the host and you haven't built snpguest
-  on this machine yet, install it:
+Make sure snpguest is installed on your host.
+
+The snpguest tool has to be compiled with rust, if you don't
+have the rust environment on the host and you haven't built
+snpguest on this machine yet, install it:
 
 ```shell
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
     source "$HOME/.cargo/env"
 ```
+
 Now download the snpguest tool:
 
 ```shell
@@ -429,7 +460,9 @@ Now download the snpguest tool:
   popd
 ```
 
-  # Set up some directories on the VM
+  Set up some directories on the VM for future use:
+
+```script
   export VM_APP_DIR=/home/certifier
   mkdir $VM_APP_DIR/bin
   chown certifier $VM_APP_DIR/bin
@@ -439,6 +472,7 @@ Now download the snpguest tool:
   chown certifier $VM_APP_DIR/scripts
   mkdir $VM_APP_DIR/libs
   chown certifier $VM_APP_DIR/libs
+```
 
   Install openssh programs for file transfer:
 
@@ -450,13 +484,15 @@ Now download the snpguest tool:
   apt install spice-vdagent
 ```
 
-### Step 5 - Copy the programs, scripts, files and libraries you need to the VM image
+### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-Copy files from the host machine with the certifier to the VHD.
+Copy files from the host machine with the certifier to the staging area on the VHD.
 
 ```script
-  # check your ip address ip the vm, mine is 192.168.122.105.
-  # we assume you've already built the certifier
+  # Copy the binaries to the VHD.
+  # Check your ip address ip the vm, mine is 192.168.122.105.
+  # We assume you've already built the certifier
+
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.105:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.105:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.105:$VM_APP_DIR/bin
@@ -465,22 +501,24 @@ Copy files from the host machine with the certifier to the VHD.
 ```
 
 ```script
-  # Copy snpguest to the VM to retrieve ARK, ASK and VCEK certs.
+  # Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
+
   scp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
 ```
 
 ```script
-  # Copy the policy cert
+  # Copy the policy cert to the VHD staging area.
+
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.105:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
   chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
 ```
 
-
 ```script
-  # Copy start-script.sh to call from systemd
-  # and other scripts and helpers.
+  # Copy start-script.sh which will be called from systemd. ALso, copy
+  # some other scripts and helpers.  All to the VHD stageing area.
+
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.105:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.105:$VM_APP_DIR/scripts
@@ -488,16 +526,15 @@ Copy files from the host machine with the certifier to the VHD.
 ```
 
 ```script
-  # Copy startup service descriptor for systemd
+  # Copy startup service descriptor for systemd to the staging area.
   scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.105:$VM_APP_DIR/scripts
 ```
 
 ```script
-  # Copy needed libraries into VM filesystem for staging
+  # Copy needed libraries into VHD staging area
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=/usr/lib/x86_64-linux-gnu  # on host machine
 
-  # if different: export VM_LIB=$VM_FS/usr/lib/x86_64-linux-gnu
   scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$VM_APP_DIR/libs
   scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$VM_APP_DIR/libs
   scp $HOST_LIB/libcrypto.so.3 root@192.168.122.105:$VM_APP_DIR/libs
@@ -539,11 +576,11 @@ Layer 2 switch on the host, and when a VM starts, its virtual network interface
 
 ### Step 6 - Unpack initrd
 
-You should install the intram tools:
+You should install the intram tools, if you haven't done so before:
+
+On host:
 
 ```script
-#  Install the initram tools for Ubuntu:
-
   # Install update-initramfs, mkinitramfs and mkinitrd
   # as root
   apt update
@@ -554,11 +591,18 @@ You should install the intram tools:
   apt-get install gzip
 ```
 
+Copy the vmlinuz and initrd from the VM:
+
+```script
+  scp root@192.168.122.105:/boot/vmlinuz  $VM_INITRAM_DIR
+  scp root@192.168.122.105:/boot/initrd.img $VM_INITRAM_DIR
+```
+
 Then extract the archive:
 
 ```script
   pushd $VM_INITRAM_CUSTOMER_FOLDER
-    unmkinitramfs $VM_FS/boot/initrd.img $VM_INTIRAM_DIR
+    unmkinitramfs $VM_INITRAM_DIR/initrd.img $VM_INITRAM_FOLDER
     ls -l .
   popd
 ```
@@ -579,40 +623,68 @@ You should see something like this:
   drwxr-xr-x  4 jlm jlm 4096 Nov  3 12:08 var
 
 
-### Step 7 - Copy the needed files into initrd
+### Step 7 - Copy the needed files from the intermediate VHD to the target initrd
 
-Copy the files needed in initrd:
+First, make one more staged file on the VHD:
 
 ```script
-cp -r $VM_FS/etc $VM_INITRAM_CUSTOM_FOLDER/etc
-cp -r $VM_FS/usr $VM_INITRAM_CUSTOM_FOLDER/usr
-cp -r $VM_FS/home /$VM_INITRAM_CUSTOM_FOLDER/home
-cp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME $VM_FS/etc/$POLICY_CERT_FILE_NAME
+  cat $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
+  scp $VM_CERTIFIER_ROOT/app/domain_name root@192.168.122.105:
 ```
 
-Set the domain names:
+Now move the staged files into their final locations on the VHD:
 
-``script
-cat $DOMAIN_NAME >> $VM_INITRAM_CUSTOM_FOLDER/etc/domains
-cat $startup_program.exe $VM_INITRAM_CUSTOM_FOLDER/usr/bin
-chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
-cp $VM_FS/etc/$POLICY_CERT_FILE_NAME $INITRAM_CUSTOM_FOLDER/etc
+```script
+  cp $VM_APP_DIR/bin /usr/bin
+  cp $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
+  cp $VM_APP_DIR/libs $HOST_LIB  # check this
+
+  cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME $/etc
+  cp $INITRAM_DIR/domain_name /etc/domain_name
 ```
+
+Copy the final versions of the file system into $VM_INITRAM_CUSTOM_FOLDER:
+
+```script
+  cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
+  cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
+  cp -r /home /$VM_INITRAM_CUSTOM_FOLDER/home
+```
+
+Change file permissions, if needed:
+
+```script
+  chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
+```
+
+On the VM, /home/certifier should be a symbolic link to /root/home/certifier
+and there should be initialized directories there. /root is the mount point
+for the read/write disk mounted by init on the target system.
+
 
 ### Step 8 - Modify the init script in the initrd filesystem
 
-Changes to init ($VM_INITRAM_CUSTOM_FOLDER/init)
+Make changes to init ($VM_INITRAM_CUSTOM_FOLDER/init) to ensure it remains the
+root file system in the target VM.  init mounts a  writable filesystem is at /root.
+The command line to start the VM thinks this is the final disk based filesystem
+but it isn't.
+
   Edit $VM_INITRAM_CUSTOM_FOLDER/init
   Towards the bottom of the file, before run_scripts /scripts/init-bottom,
-  add:
-    exec /lib/systemd/systemd
+  add: "exec /lib/systemd/systemd"
+
   This does PROC 1 initialization and it should never return.
   During boot none of the rest of the init file matters so you can comment it out.
 
 
-### Step 9 - Repack initrd
+### Step 9 - Disable logins and services in the final VM
 
-Finally we will recompress initrd.img.
+Later.
+
+
+### Step 10 - Repack initrd
+
+Finally we will recompress initrd.img.  On the host:
 
 You may need to inject special drivers for your VM.  Make sure
 your module names (e.g., virtio_blk, virtio_net) are listed in
@@ -629,23 +701,28 @@ Now, rebuild the archive:
   find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
 ```
 
-### Step 10 - Copy the resulting kernel image and initrd for distribution
+### Step 11 - Copy the resulting kernel image and initrd for distribution
 
 ```script
 pushd $VM_INITRAM_DIR
-cd ..
-scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR
-scp $VM_FS/boot/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR
+  cd ..
+  mkdir $$HOST_EXAMPLE_DIR/distribution || true
+
+  scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
+  scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
+popd
 ```
 
-Now you have the files for your vm.
+Congratulations, yo unow you have the files for your target VM.
 
-### Step 11 --- Test the new vm you build on a VM
+
+### Step 12 - Test the new vm you build on a VM
 
 Follow the instructions in instructions.md for the test.
 
 
-## Step by step instructions with cloud-init
+
+## Step by step instructions if you use cloud-init
 
 Help!
 
