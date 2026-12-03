@@ -32,7 +32,7 @@ Here are the defines we often refer to:
 export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
 export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 export VM_CERTIFIER_ROOT=/home/certifier
-export VM_INITRAM_DIR=$HOST_CERTIFIER_ROOT/tmp
+export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
 export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
 ```
 
@@ -430,8 +430,6 @@ If you have not already defined the following variables, do so:
   export VM_CERTIFIER_ROOT=/home/certifier
   export VM_INITRAM_DIR=$VM_FS/tmp
   export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
-  export HOST_FS /    # on the development machine
-  export VM_FS /      # in the vm
   export VM_APP_DIR=/home/certifier
 ``` 
 
@@ -498,20 +496,19 @@ Copy files from the host machine with the certifier to the staging area on the V
 
 ```script
   # Copy the binaries to the VHD.
-  # Check your ip address ip the vm, mine is 192.168.122.105.
+  # Check your ip address ip the vm, mine is 192.168.122.50.
   # We assume you've already built the certifier
 
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.105:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.105:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.105:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.105:$VM_APP_DIR/bin
-  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
 ```
 
 ```script
   # Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
 
-  scp $SNPTOOL_DIR/snpguest $VM_CERTIFIER_ROOT/bin
+  scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
 ```
 
@@ -519,24 +516,24 @@ Copy files from the host machine with the certifier to the staging area on the V
   # Copy the policy cert to the VHD staging area.
 
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.105:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
-  chmod 0644 $VM_FS/etc/$POLICY_CERT_FILE_NAME
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
+  chmod 0644 /etc/$POLICY_CERT_FILE_NAME
 ```
 
 ```script
   # Copy start-script.sh which will be called from systemd. ALso, copy
   # some other scripts and helpers.  All to the VHD stageing area.
 
-  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.105:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.105:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.105:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.105:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.105:$VM_APP_DIR/bin
+  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
 ```
 
 ```script
   # Copy startup service descriptor for systemd to the staging area.
-  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.105:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
 ```
 
 ```script
@@ -544,14 +541,14 @@ Copy files from the host machine with the certifier to the staging area on the V
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=/usr/lib/x86_64-linux-gnu  # on host machine
 
-  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libssl.so.3 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libuuid.so.1 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libc.so.6 root@192.168.122.105:$VM_APP_DIR/libs
-  scp $HOST_LIB/libz.so.1 root@192.168.122.105:$VM_APP_DIR/libs
+  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libssl.so.3 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libuuid.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
 ```
 
 #### Notes on networking
@@ -600,18 +597,28 @@ On host:
   apt-get install gzip
 ```
 
-Copy the vmlinuz and initrd from the VM:
+Make openssl-server has started on the VM.
 
 ```script
-  scp root@192.168.122.105:/boot/vmlinuz  $VM_INITRAM_DIR
-  scp root@192.168.122.105:/boot/initrd.img $VM_INITRAM_DIR
+  systemctl start sshd
+```
+
+Copy the vmlinuz and initrd from the VM.  Make a symbolic link to the real
+vmlinuz and initrd.
+
+export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
+export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
+
+```script
+  scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR
+  scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR
 ```
 
 Then extract the archive:
 
 ```script
   pushd $VM_INITRAM_CUSTOMER_FOLDER
-    unmkinitramfs $VM_INITRAM_DIR/initrd.img $VM_INITRAM_FOLDER
+    unmkinitramfs -v ../initrd.img .
     ls -l .
   popd
 ```
@@ -637,8 +644,12 @@ You should see something like this:
 First, make one more staged file on the VHD:
 
 ```script
-  cat $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
-  scp $VM_CERTIFIER_ROOT/app/domain_name root@192.168.122.105:/etc
+
+  export DOMAIN_NAME=dom0
+
+  echo $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
+  scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR/app
+
 ```
 
 Now move the staged files into their final locations on the VHD:
@@ -648,7 +659,7 @@ Now move the staged files into their final locations on the VHD:
   cp $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
   cp $VM_APP_DIR/libs $HOST_LIB  # check this
 
-  cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME $/etc
+  cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME /etc
   cp $INITRAM_DIR/domain_name /etc/domain_name
 ```
 
@@ -670,7 +681,7 @@ On the VM, /home/certifier should be a symbolic link to /root/home/certifier
 and there should be initialized directories there. /root is the mount point
 for the read/write disk mounted by init on the target system.
 
-QUESTION:  Do we need to copy anything from /var or /opt or anything else.
+Note: We shouldn't need /var or /opt.
 
 
 ### Step 8 - Modify the init script in the initrd filesystem
