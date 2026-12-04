@@ -1,11 +1,13 @@
 # Flags used by programs in this directory
 
+
 This is a description of the parameters employed by the programs in this
 directory.  Most of these programs have a function, "print-os-parameters",
-which prints the parameters used by the programs.
+which prints the parameters used by the programs.  The main programs are
+cf_utility.exe, cf_key-client.exe, and cf-key-server.exe.
 
 This description is divided into parameters used by all the programs, the
-cryptstore relebant parameters, platform specific parameters, and the
+cryptstore relevant parameters, platform specific parameters, and the
 key-client/key-server parameters.
 
 You need only specify platform specific flags if that platform is the enclave
@@ -47,7 +49,6 @@ policy_store_filename     string  policy_store          Policy store file name
               Comment: The programs append the domain name to the actual file name used.  This file will have the
               same name in the cf_data, service and provisioning directories.
 print_level               int32                         Print level for Certifier developer debugging (Dont use)
-
 init_trust                bool    false/S               Tells the program to perform certification if no valid certification has been performed.
 reinit_trust              bool    false                 Tells the program to perform certification even if a valid reinitialize certification exists.
 
@@ -130,30 +131,32 @@ export_cryptstore   bool    false     Export cryptstore unencrypted
         Comment: Be careful using these, they disclose key values.
 
 
-There are a number of parameters that govern key generation, storage and retrieval.
+There are a number of parameters that govern key generation, storage and retrieval. Although the
+API's employed by key-client and key-server do not require file input or output (so the keys
+neen no special protection), users of the key-client application provide or receive values in files
+with the named formats.  Obviously, these files should never be in a filesystem accessable by an
+untrusted user.
 
-Name                Type    Default                           Description
+Name                    Type    Default                           Description
 -----------
-string  keyname, "primary-store-encryption-key", "generated key name"
-double  duration, 24.0 * 365.0, "duration of key"
-bool  generate_symmetric_key, false, "generate symmetric key?"
-bool  generate_public_key, false, "generate public key?"
-bool  get_item, false, "get item from cryptstore"
-bool  put_item, false, "put item into cryptstore"
-string  input_format, "serialized-protobuf", "input file format"
-string  output_format, "serialized-protobuf", "output file format"
-string  output_file, "out_1", "output file name"
-string  input_file, "in_1", "input file name"
+keyname                 string  "primary-store-encryption-key"    Key name in key protobuf
+duration                double  24.0 * 365.0                      Duration of key in key protobuf (in hours)
+generate_symmetric_key  bool    false                             Generate symmetric key?
+generate_public_key     bool    false,                            Generate public key?
+get_item                bool    false                             Get item from cryptstore
+put_item                bool    false                             Put item into cryptstor"
+input_format            string  serialized-protobuf               Input file format of key data (alternative: raw)
+input_file              string  in_1/S                            Input file name
+output_format           string  serialized-protobuf               Output file format of key data (alternative: raw)
+output_file             string  out_1/S                           Output file name
 
 
 Finally, there are some familiar standard parameters.
 
-Name                Type    Default                           Description
+Name                            Type    Default                  Description
 -----------
-string  encrypted_cryptstore_filename,
-              "encrypted_cryptstore.datica",
-              "encrypted cryptstore file name"
-string  key_server_url, "localhost", "address of the key service"
-int32  key_server_port, 8120, "port for key service"
+encrypted_cryptstore_filename   string  encrypted_cryptstore     Encrypted cryptstore file name
+key_server_url                  string  "localhost",             IP address of the keyserver service
+key_server_port                 int32   8120                     Port for key-server service
 
 
