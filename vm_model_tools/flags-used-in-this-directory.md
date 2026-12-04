@@ -1,4 +1,4 @@
-# Flags used by programs in this directory
+# Flags used by VM model tool programs in this directory
 
 
 This is a description of the parameters employed by the programs in this
