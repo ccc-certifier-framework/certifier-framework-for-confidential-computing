@@ -691,13 +691,27 @@ by applications.
 
 ```script
 
-  # New FS is in $EXAMPLE_DIR/vm_images, it will be an image file.
+  # New VHD is in $HOST_EXAMPLE_DIR/vm_images, it will be an image file.
+
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
-  mkdir $HOST_EXAMPLE_DIR/vm_images || dir
+  mkdir $HOST_EXAMPLE_DIR/vm_images || true
   export WRITEABLE_FS=certifier_writable_disk.img
 
-```
+  # Create and format it
+  qemu-img create -f raw $VM_IMAGES/$WRITEABLE_FS 5G
 
+  # You can check it with
+  qemu-img info $VM_IMAGES/$WRITEABLE_FS
+
+  # Make a filesystem
+  qemu-nbd --connect=/dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
+  mkfs.ext4 /dev/nbd0
+  qemu-nbd --disconnect /dev/nbd0
+
+  # The initialization script will ensure there is a /home/certifier
+  # directory owned by the certifier user.
+
+```
 
 
 ### Step 9 - Modify the init script in the initrd filesystem
