@@ -24,7 +24,9 @@ $ALLARGS="-tt real -bss 0 -ccf 0 -loud 1 -dn dom0 - op run " \
    "-pn cf-utility -pk 1 -et1 'simulated-enclave' -et2 'sev-enclave' "
 
 #  Make sure POLICY_SERVER_IP, POLICY_SERVER_PORT, KEY_SERVER_ADDRESS,
-#  and KEY_SERVER_PORT are set.
+#  and KEY_SERVER_PORT are set.  First entry in response to following
+#  on the host is ip address.
+#    hostname -I
 
 # ############################################################################
 
