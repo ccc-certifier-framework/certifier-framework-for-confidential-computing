@@ -16,8 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int main(int argn, char** av) {
+int main(int argn, char **av) {
   printf("Hellow VM world\n");
   return 0;
 }
-
