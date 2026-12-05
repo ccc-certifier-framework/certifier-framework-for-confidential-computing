@@ -30,45 +30,47 @@ test scripts.
 
 Policy certs bear a policy name and a policy authority.
 
-Name                      Type    Default                       Description
 -----------
-print_all                 bool    false                         Promiscuous printing for debug
-operation                 string  ""                            generate policy key and self-signed cert"
-domain_name               string  "datica"                      domain name
-policy_authority_name     string  "policyAuthority"             policy authority name
-policy_key_name           string  "policyKey"                   key name
-policy_key_type           string  Enc_method_rsa_2048_private   policy key type"
-policy_key_output_file    string  "policy_key_file.bin"         policy key file"
-policy_cert_output_file   string  "policy_cert_file.bin"        policy cert file"
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|print_all bool  false Promiscuous printing for debug|
+|operation | string  | "" | Generate policy key and self-signed cert|
+|domain_name | string  | "datica" | domain name|
+|policy_authority_name | string  | "policyAuthority" | policy authority name|
+|policy_key_name | string  | "policyKey" | key name|
+|policy_key_type | string  | Enc_method_rsa_2048_private | policy key type|
+|policy_key_output_file  | string  | "policy_key_file.bin" | policy key file|
+|policy_cert_output_file | string  | "policy_cert_file.bin" | policy cert file|
+-----------
 
 
 You should probably not change the platform or attestation parameters.
 
-Name                      Type    Default                       Description
 -----------
-platform_key_name string "platformKey", "key name"
-platform_key_type, string Enc_method_rsa_2048_private, "platform key type"
-platform_authority_name, string "platformAuthority", "platform authority name"
-platform_key_output_file, string "platform_key_file.bin", "platform key file"
-attest_key_name, string "attestKey", "key name"
-attest_key_type string Enc_method_rsa_2048_private, "attest key type"
-attest_key_output_file string "attest_key_file.bin", "attest key file"
-attest_authority_name, string "attestAuthority", "attest authority name"
-platform_attest_endorsement, string "platform_attest_endorsement.bin", "platform attest_endorsement platform key file"
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|platform_key_name | string | "platformKey" | Platform key name|
+|platform_key_type | string | Enc_method_rsa_2048_private | Platform key type|
+|platform_authority_name | string | "platformAuthority" | Platform authority name|
+|platform_key_output_file | string | "platform_key_file.bin" | Platform key file|
+|attest_key_name | string | "attestKey" | Attest key name|
+|attest_key_type | string Enc_method_rsa_2048_private | Attest key type|
+|attest_key_output_file | string | "attest_key_file.bin" | Attest key file|
+|attest_authority_name | string | "attestAuthority" | Attest authority name|
+|platform_attest_endorsement | string | "platform_attest_endorsement.bin" | Platform attest_endorsement platform key file|
+-----------
 
 
 For general key generation output, here are the arguments.
 
-Name                      Type    Default                       Description
 -----------
-key_output_file string "output.bin", "output key file"
-key_type string Enc_method_rsa_2048, "key type"
-key_name string "anonymous", "key name"
-cert_output_file string "cert_file.bin", "cert file"
-print_level int32 1, "print level"
-
-
-## Flags for key utility (key_utility, make_der_cert_chain, generate_cert_chain)
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|key_output_file | string | "output.bin" | Key output file name|
+|key_type | string | Enc_method_rsa_2048 | Key type|
+|key_name | string | "anonymous" | Key name|
+|cert_output_file | string | "cert_file.bin" | Cert file name|
+-----------
 
 
 ## Flags for embedding policy key and measurements (measurement_init, measurement_utility, embed_policy_key)
@@ -100,24 +102,30 @@ Here are some simple utilities that are common parameters.
   print_signed_claim prints a signed claim.  These all share common
   parameters.
 
-Name                      Type    Default             Description
+
 -----------
-print_level               int32   1                   Print level
-input                     string "simple_clause.bin"  Input file name
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+Name                      Type    Default             Description
+|print_level | int32 | 1 | Print level|
+|input | string | "simple_clause.bin" | Input file name|
+-----------
 
   package_claims packages signed statements into a single policy file.
 
 For combine_certs:
 
-Name                      Type    Default             Description
 -----------
-DEFINE_string(input, "input1,input2,...,inputk", "input file");
-DEFINE_string(output, "claims_sequence.bin", "output file");
-DEFINE_string(existing_certs, "my_certs", "existing certs input file");
-DEFINE_string(new_cert_file, "", "new cert input file");
-DEFINE_string(output, "my_certs", "output file");
-DEFINE_bool(init, true, "initialized output file");
-DEFINE_bool(add_cert, false, "add cert to existing cert");
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|input | string | "input1,input2,...,inputk" | input file|
+|output | string | "claims_sequence.bin" | output file|
+|existing_certs | string | "my_certs" | Existing certs input file name|
+|new_cert_file | string | "" | New cert input file name|
+|output | string | "my_certs" | Output file name|
+|init | bool | true | initialized | output file|
+|add_cert | bool| false | Add cert to existing aggregate file|
+-----------
 
 For combine_properties, the string parameter in is a comma seperated list of
 property files.   The same applies to make_cert_chain
@@ -125,35 +133,41 @@ property files.   The same applies to make_cert_chain
 The other programs have many commmon flags.  Different subjects have different
 flags and files.  Example uses are in sample_apps.
 
-Name                      Type    Default                 Description
+
 -----------
-output                    string "simple_clause.bin"      Output file name
-print_all                 bool    false                   Verbose output
-key_subject               string  ""                      Key subject file
-measurement_subject       string  ""                      Measurement subject file
-platform_subject          string  ""                      Platform subject file
-environment_subject       string  ""                      Environment subject file
-cert_subject              string  ""                      Cert file subject
-verb                      string  "verb"                  Verb to use
-key_object                string  ""                      Key object file"
-measurement_object        string  ""                      Measurement object file
-platform_object           string  ""                      Platform object file
-environment_object        string  ""                      Environment object file
-clause                    string  ""                      Clause file to be used
-config                    string  ""                      Registers (like PCRs)
-properties_file           string  ""                      Comma seperated properties files
-property_name             string  ""                      Property name
-property_type             string ""                       Property type
-comparator                string  "="                     Comparator
-int_value                 uint64  0                       Integer value
-string_value              string  ""                      String value
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|output  | string | "simple_clause.bin" | Output file name|
+|print_all  | bool  | false | Verbose output|
+|key_subject | string  | ""  | Key subject file|
+|measurement_subject | string  | ""  | Measurement subject file|
+|platform_subject | string  | "" | Platform subject file|
+|environment_subject | string  | "" | Environment subject file|
+|cert_subject | string  | "" | Cert file subject|
+|verb | string  | "verb" | Verb to use|
+|key_object | string  | "" | Key object file"|
+|measurement_object | string  | "" | Measurement object file|
+|platform_object | string  | ""  | Platform object file|
+|environment_object | string  | "" | Environment object file|
+|clause | string  | "" | Clause file to be used|
+|config | string  | ""  | Registers (like PCRs)|
+|properties_file | string  | ""  | Comma seperated properties files|
+|property_name | string  | "" | Property name|
+|property_type | string | ""  | Property type|
+|comparator | string  | "=" | Comparator|
+|int_value | uint64  | 0 | Integer value|
+|string_value | string  | "" | String value|
+-----------
+
 
 For signing:
 
-Name                      Type    Default                             Description
 -----------
-private_key_file          string  ""                                  Signing key file
-duration                  double  24                                  Validity in hours
-descipt                   string  ""                                  Descriptor
-signing_alg               string Enc_method_rsa_2048_sha256_pkcs_sign Signing algorithm to use
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+|private_key_file | string  | "" | Signing key file|
+|duration  | double  | 24 | Validity in hours|
+|descipt | string  | "" | Descriptor|
+|signing_alg string | Enc_method_rsa_2048_sha256_pkcs_sign | Signing algorithm to use|
+-----------
 
