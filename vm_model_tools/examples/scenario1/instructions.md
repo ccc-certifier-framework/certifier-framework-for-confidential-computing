@@ -279,7 +279,7 @@ However, the compile does not depend on the build-vm flag.
 
 ```shell
   # For simulated sev environment
-  ./run-test-scenario1.sh  -bss 1 -ccf 1 -loud 1 -dn dom0 -pn cf-utility -pk 1 \
+  ./run-test-scenario1.sh  -bss 0 -ccf 1 -loud 1 -dn dom0 -pn cf-utility -pk 1 \
    -just-compile 1 -et2 sev-enclave -tt simulated -pfn sev_policy.bin
 
   # For real sev environment
@@ -289,7 +289,8 @@ However, the compile does not depend on the build-vm flag.
 
 If you are running the simulated test, the simulation code is compiled in,
 otherwise, not.  So if you compile for simulated, you MUST recompile for
-the real test and vice versa.  See below for the meaning of the build-vm flag.
+the real test and vice versa.  To do this, use the -clean 1 option.
+See below for the meaning of the build-vm flag.
 
 If you built your own VM you must measure it and put the measurement in
 $EXAMPLE_DIR/sev.measurement as instructed for the AWS case.
@@ -326,7 +327,7 @@ is more similar to what you'd do in a real deployment.
 Start with the entire test running in a single VM (as it does in the AWS case).
 
 If your "deployed machine" is in a different sev VM, although the instructions
-below should be self contained, you should consult the document "Building_a_VM"
+below should be self contained, you should consult the document "using-vms.md"
 in this directory for notes on building a VM and the design alternatives. 
 That document also has some notes on how the script builds the VM and how the VM
 is hosted.  We hope those notes are also helpful when you build a "real application VM"
