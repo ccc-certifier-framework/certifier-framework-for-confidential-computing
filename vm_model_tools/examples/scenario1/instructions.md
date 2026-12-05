@@ -279,7 +279,7 @@ However, the compile does not depend on the build-vm flag.
 
 ```shell
   # For simulated sev environment
-  ./run-test-scenario1.sh  -bss 1 -ccf 1 -loud 1 -dn dom0 -pn cf-utility -pk 1 \
+  ./run-test-scenario1.sh  -bss 0 -ccf 1 -loud 1 -dn dom0 -pn cf-utility -pk 1 \
    -just-compile 1 -et2 sev-enclave -tt simulated -pfn sev_policy.bin
 
   # For real sev environment
@@ -289,7 +289,8 @@ However, the compile does not depend on the build-vm flag.
 
 If you are running the simulated test, the simulation code is compiled in,
 otherwise, not.  So if you compile for simulated, you MUST recompile for
-the real test and vice versa.  See below for the meaning of the build-vm flag.
+the real test and vice versa.  To do this, use the -clean 1 option.
+See below for the meaning of the build-vm flag.
 
 If you built your own VM you must measure it and put the measurement in
 $EXAMPLE_DIR/sev.measurement as instructed for the AWS case.
@@ -318,14 +319,26 @@ For the simulated sev case, you can now run the test:
 
 That's it for simulated sev.
 
-To test real snp, you need a snp enabled VM image.
+To test real snp platform, you need a snp enabled VM image.  You can either run the
+entire test in a single VM (whether you built it or used a stock AWS image as below),
+or run the "deployed instance" in a seperate VM.  The first is easier, the second
+is more similar to what you'd do in a real deployment.
 
-If you use the scripts to buiild a VM, by specifying the -build-vm 1, the script
-do everything.
+Start with the entire test running in a single VM (as it does in the AWS case).
 
-If you build your own VM without using the scripts or test on AWS or provide
-your own VM, you must provide a file $EXAMPLE_DIR/sev.measurement, this can
+If your "deployed machine" is in a different sev VM, although the instructions
+below should be self contained, you should consult the document "using-vms.md"
+in this directory for notes on building a VM and the design alternatives. 
+That document also has some notes on how the script builds the VM and how the VM
+is hosted.  We hope those notes are also helpful when you build a "real application VM"
+using the protection strategy described in the notes.  In any case, if you use the scripts to
+build a VM, by specifying the -build-vm 1 and the appropriate -remote-vm 0/1, the scripts
+should do everything.
+
+If you build your VM without using the scripts or test on AWS,
+you must provide a file $EXAMPLE_DIR/sev.measurement, this can
 be provisioned either with the snpguest tool or the sev-snp-measurement tool
+
 If you test in an sev enabled AWS machine, the VM you use on AWS is suitable
 and the tests work in that partition.  Unlike when you build a VM with the
 script, you will use snpguest, rather that sev-snp-measure, to obtain the
@@ -336,14 +349,6 @@ but must be done manually.
 
 Measurement of a VM uses one of two tools: sev-snp-measure (from IBM) or
 snpguest (from AMD).  You should install both as follows:
-
-You should consult the document "Building_a_VM" in this directory for notes on
-building a VM and the design alternatives.  The subscript "build-vm.sh"
-does this for one of the design alternatives.  It also has some notes on how
-the script builds the VM and how the VM is hosted.  If you provide your
-own VM on bare metal (not the AWS VM case), there is on additional step
-related to making and copying the measurement mentioned above.  Eventually,
-the script will handle this.
 
 To install the sev-snp-measure tool:
 
@@ -525,7 +530,9 @@ inconsistant behavior. Before you run any subsequent scripts:
   export EXAMPLE_DIR=$CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 ```
 
-To run the sev tests, as root, run one of the following seven commands:
+#### Tests on a single OS (VM or not)
+
+To run the sev tests on a single machine, as root, run one of the following seven commands:
 
 ```shell
   # 1. If you are running in the simulated environment but have not compiled the
@@ -587,25 +594,70 @@ To run the sev tests, as root, run one of the following seven commands:
   ./run-test-scenario1.sh -tt real -bss 0 -ccf 0 -loud 1 -dn dom0 \
    -pn cf-utility -pk 1 -et1 "simulated-enclave" -et2 "sev-enclave" \
    -build-vm 0 -pfn sev_policy.bin -migrate no -smt yes -tcb 0xd517000000000003
+```
 
 In the last two cases, you should have either obtained the measurement for an
 AWS machine using snpguest or obtained the arguments for the sev-snp-measure
 tool as mentioned above.  The -build-vm flag should be 0 if you use a prebuilt
 AWS VM OR provided a VM without using the scripts to build.
 
-If you build your own VM, there may be more arguments to the script, obtained from the
-cpuid.exe program mentioned above that you should append, these look like:
-
-```shell
-  -sev-dev /dev/sev-guest -sev-mfn ./sev.measurement \
-  -initram-mfn ../initrd.img -kernel-mfn ../vmlinuz \
-  -ovmf-loc /usr/share/ovmf/OVMF.amdsev.fd  \
-  -et2 "sev-enclave" -et1 "simulated-enclave" -et2 "sev-enclave"
-```
-
 These should be appended whether you use the -ccf 1 or -ccf 0 flags in the
 commands you use and the argument to the flags should match your actual
 environment.
+
+
+#### Tests where deployed machine is in a different VM
+
+Make sure you've installed busybox
+```script
+sudo apt update
+sudo apt install busybox-static
+# or
+sudo apt install busybox
+```
+
+Make sure you've built a VHD, if not:
+
+```script
+qemu-img create -f qcow2 /var/lib/libvirt/images/template.qcow 25G
+qemu-img create -f qcow2 -b /var/lib/libvirt/images/template.qcow /var/lib/libvirt/images/CC-VM-disk.qcow
+```
+
+If you have not installed the VM the scripts build:
+
+```script
+virt-install \
+  --name my-vm \
+  --memory 2048 \
+  --vcpus 2 \
+  --disk path=/var/lib/libvirt/images/CC-VM-disk.qcow,bus=virtio \
+  --location $EXAMPLE_DIR,kernel=vmlinuz,initrd=new_initrd.img \
+  --extra-args "console=ttyS0 root=/dev/vda1" \
+  --nographic \
+  --launchSecurity sev,policy=0x1 \
+  --network bridge=br0,model=virtio,rom.bar=off
+```
+
+If your deployed machine is in another VM, after the scripts have built a
+kernel, and initrd and you've installed them, as above, do the following.
+
+On the deployment machine, after compiling cf, set up the deployment stuff:
+
+```script
+  ./run-test-scenario1.sh -tt real -bss 0 -ccf 0 -loud 1 -dn dom0 \
+   -pn cf-utility -pk 1 -et1 "simulated-enclave" -et2 "sev-enclave" \
+   -build-vm 1 -pfn sev_policy.bin -migrate no -smt yes -tcb 0xd517000000000003 \
+   -remote-vm 1
+
+```
+
+Finally, start the VM:
+
+```script
+ virsh start my-vm
+```
+
+The scripts installed in the VM by the build scripts should do the rest.
 
 
 ### Rerunning the test script
