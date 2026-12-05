@@ -62,7 +62,7 @@ install ~/busybox/examples/inittab $ORIG_FS_DIR/etc/inittab
 
 # When the Linux kernel finishes booting, it executes /sbin/init (or /linuxrc)
 # which starts busybox init.  busybox init reads /etc/inittab to determine what
-# programs to run. 
+# programs to run.
 # If /etc/inittab does not exist, BusyBox uses hardcoded
 # default actions to mount filesystems and spawn a shell.
 # Otherwise, the script typically iterates through and executes other scripts
@@ -116,7 +116,7 @@ chmod +x $ORIG_FS_DIR/init
 chmod +x $ORIG_FS_DIR/scripts/start-script.sh
 
 # Remake it
-mkinitramfs -l 9 -o $EXAMPLE_DIR/new_initrd.img 
+mkinitramfs -l 9 -o $EXAMPLE_DIR/new_initrd.img
 
 echo "done"
 
