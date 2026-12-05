@@ -486,7 +486,7 @@ already installed on the Host system:
   apt install openssh-client openssh-server
 
   # Optionally, enable copy/paste in VM
-  apt install spice-vdagent
+  # apt install spice-vdagent
 ```
 
 
@@ -668,7 +668,7 @@ Copy the final versions of the file system into $VM_INITRAM_CUSTOM_FOLDER:
 ```script
   cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
   cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
-  cp -r /home /$VM_INITRAM_CUSTOM_FOLDER/home
+  # cp -r /home /$VM_INITRAM_CUSTOM_FOLDER/home  # Don't copy /home
 ```
 
 Change file permissions, if needed:
@@ -681,13 +681,13 @@ On the VM, /home/certifier should be a symbolic link to /root/home/certifier
 and there should be initialized directories there. /root is the mount point
 for the read/write disk mounted by init on the target system.
 
-Note: We shouldn't need /var or /opt.
+Note: We shouldn't need /var or /opt, right?
 
 
 ### Step 8 - Make a new virtual file system
 
-This will be mounted as /home and will be the writable filesystem for use
-by applications.
+We create and format a VHD which will be mounted as /home and used as writable filesystem
+by certifier applications.
 
 ```script
 

@@ -3,14 +3,16 @@
 #########################################################################################
 # Sample startup script in the vm
 #########################################################################################
+
 wait 3
 
 mkdir /home/certifier || true
 chown certifier /home/certifier || true
+chmod 0750 /home/certifier || true
 
 wait 1
 
-# First, just hello world
+# First, just hello world.  Later, call the certifier test programs.
 startup_program.exe
 
 exit 0
@@ -21,10 +23,8 @@ exit 0
 $ALLARGS="-tt real -bss 0 -ccf 0 -loud 1 -dn dom0 - op run " \
    "-pn cf-utility -pk 1 -et1 'simulated-enclave' -et2 'sev-enclave' "
 
-# Get the ARK, ASK and VCEK certs.
-#   certify-deployment-machine.sh $ALLARGS
-#   generate-and-store-secret-for-deployment.sh $ALLARGS
-#   obtain-application-secrets.sh $ALLARGS
+#  Make sure POLICY_SERVER_IP, POLICY_SERVER_PORT, KEY_SERVER_ADDRESS,
+#  and KEY_SERVER_PORT are set.
 
 # ############################################################################
 
@@ -63,7 +63,9 @@ echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
         --tpm_device="$TPM_DEVICE" \
         --endorsement_cert_file_name="ekchain.bin" \
         --seal_hierarchy_file_name="$SEAL_STORE" \
-        --quote_hierarchy_file_name="$QUOTE_STORE"
+        --quote_hierarchy_file_name="$QUOTE_STORE" \
+        --certifier_service_URL=$POLICY_SERVER_IP \
+        --service_port=$POLICY_SERVER_PORT
 echo " "
 $CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
       --cf_utility_help=false \
@@ -81,7 +83,9 @@ $CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
       --service_port=$POLICY_SERVER_PORT --print_level=1 \
       --tpm_device="$TPM_DEVICE" \
       --seal_hierarchy_file_name="$SEAL_STORE" \
-      --quote_hierarchy_file_name="$QUOTE_STORE"
+      --quote_hierarchy_file_name="$QUOTE_STORE" \
+      --certifier_service_URL=$POLICY_SERVER_IP \
+      --service_port=$POLICY_SERVER_PORT
 
 sleep 3
 
