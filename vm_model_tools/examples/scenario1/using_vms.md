@@ -684,29 +684,57 @@ for the read/write disk mounted by init on the target system.
 Note: We shouldn't need /var or /opt.
 
 
-### Step 8 - Modify the init script in the initrd filesystem
+### Step 8 - Make a new virtual file system
+
+This will be mounted as /home and will be the writable filesystem for use
+by applications.
+
+```script
+
+  # New FS is in $EXAMPLE_DIR/vm_images, it will be an image file.
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  mkdir $HOST_EXAMPLE_DIR/vm_images || dir
+  export WRITEABLE_FS=certifier_writable_disk.img
+
+```
+
+
+
+### Step 9 - Modify the init script in the initrd filesystem
 
 Make changes to init ($VM_INITRAM_CUSTOM_FOLDER/init) to ensure it remains the
 root file system in the target VM.  init mounts a  writable filesystem is at /root.
 The command line to start the VM thinks this is the final disk based filesystem
 but it isn't.
 
-  Edit $VM_INITRAM_CUSTOM_FOLDER/init
-  Towards the bottom of the file, before run_scripts /scripts/init-bottom,
-  add: "exec /lib/systemd/systemd"
+Edit $VM_INITRAM_CUSTOM_FOLDER/init:
+
+  Just before the premount "maybe_break premount":
+
+```script
+  mkdir /home || true
+  chmod 0755 /home || true
+  ROOT=/home
+```
+
+Towards the bottom of the file, before run_scripts /scripts/init-bottom, add:
+
+```script
+  exec /lib/systemd/systemd
+```
 
   This does PROC 1 initialization and it should never return.
   During boot none of the rest of the init file matters so you can comment it out.
 
 
-### Step 9 - Disable logins and services in the final VM
+### Step 10 - Disable logins and services in the final VM
 
 Later.
 
 
-### Step 10 - Repack initrd
+### Step 11 - Repack initrd
 
-Finally we will recompress initrd.img.  On the host:
+Recompress initrd.img.  On the host:
 
 You may need to inject special drivers for your VM.  Make sure
 your module names (e.g., virtio_blk, virtio_net) are listed in
@@ -723,15 +751,15 @@ Now, rebuild the archive:
   find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
 ```
 
-### Step 11 - Copy the resulting kernel image and initrd for distribution
+### Step 12 - Copy the resulting kernel image and initrd for distribution
 
 ```script
 pushd $VM_INITRAM_DIR
   cd ..
-  mkdir $HOST_EXAMPLE_DIR/distribution || true
+  mkdir VM_IMAGES|| true
 
-  scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
-  scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$HOST_EXAMPLE_DIR/distribution
+  scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$VM_IMAGES/initrd.img
+  scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$VM_IMAGES
 popd
 ```
 
@@ -739,10 +767,39 @@ Congratulations, you now you have the files for your target VM in
 $HOST_EXAMPLE_DIR/distribution.
 
 
-### Step 12 - Test the new vm you build on a VM
-
 Follow the instructions in instructions.md for the test.
 
+To boot with the vmlinuz and initrd.img you build:
+
+```script
+
+  export VM_IMAGES=$EXAMPLE_DIR/vm_images
+  export WRITEABLE_FS=certifier_writable_disk.img
+
+  qemu-system-x86_64 \
+    -enable-kvm \
+    -m 4G \
+    -smp 2 \
+    -kernel $VM_IMAGES/vmlinuz \
+    -initrd $VM_IMAGES/initrd.img \
+    -append "root=/dev/vda1 console=ttyS0" \
+    -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
+    -nographic
+
+```
+
+Todo:  Add sev stuff.  Maybe add:
+
+```script
+
+  # -cpu EPYC-v4 \
+  # -machine q35,confidential-guest-support=sev0,memory-backend=ram1 \
+  # -object memory-backend-memfd,id=ram1,size=4G,share=true,prealloc=false \
+  # -object sev-guest,id=sev0,cbitpos=47,reduced-phys-bits=1,policy=0x1 \
+  # -drive if=pflash,format=raw,unit=0,file=/usr/share/OVMF/OVMF_CODE.fd,readonly=on \
+  # -device virtio-scsi-pci,id=scsi0,iommu_platform=on \
+
+```
 
 
 ## Step by step instructions if you use cloud-init

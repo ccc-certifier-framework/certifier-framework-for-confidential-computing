@@ -3,8 +3,12 @@
 #########################################################################################
 # Sample startup script in the vm
 #########################################################################################
-
 wait 3
+
+mkdir /home/certifier || true
+chown certifier /home/certifier || true
+
+wait 1
 
 # First, just hello world
 startup_program.exe
