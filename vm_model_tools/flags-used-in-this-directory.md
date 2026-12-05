@@ -23,7 +23,6 @@ for testing.
 "S" in column indicates that the default columns means it good prectice to
 specify the parameter explicitly in invocations.
 
-
 -----------
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
