@@ -755,14 +755,17 @@ Now move the staged files into their final locations on the VHD:
 
 Copy the final versions in the staged VM files $VM_INITRAM_CUSTOM_FOLDER:
 TODO: Fix this, they were copied BOTH to the local staging area and the
-corresponding areas on the VM for testing.
+corresponding areas on the VM for testing.  We don't really need to copy
+them to the VM first.
 
 ```script
 
   cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
   cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
 
+  # Need this?
   # cp -r /var/$VM_INITRAM_CUSTOM_FOLDER/var
+
   # Don't copy /home
 
 ```
@@ -779,7 +782,6 @@ On the VM, /home/certifier should be a symbolic link to /root/home/certifier
 and there should be initialized directories there. /root is the mount point
 for the read/write disk mounted by init on the target system.
 
-Note: We shouldn't need /var or /opt, right?
 
 
 ### Step 8 - Make a new virtual file system
