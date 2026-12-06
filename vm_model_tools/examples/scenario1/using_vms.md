@@ -354,6 +354,7 @@ virt-customize -a /home/jlm/Downloads/debian-13-nocloud-amd64.qcow2 \
   # chmod 0600 /etc/netplan/*
   # netplan status
   # netplan apply
+
 ```
 
 Next, import the image as a VM in your KVM using virt-manager.  You may have
