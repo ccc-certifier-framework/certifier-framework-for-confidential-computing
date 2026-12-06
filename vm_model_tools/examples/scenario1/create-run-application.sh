@@ -14,7 +14,6 @@ echo "" >> run-application.sh
 
 echo "# ############################################################################" >> run-application.sh
 echo "# run-application.sh" >> run-application.sh
-
 echo "# ############################################################################" >> run-application.sh
 
 
@@ -44,6 +43,8 @@ CLIENT_OUT_FILE="$DATA_DIR/cf_data/client.out"
 
 echo " " >> run-application.sh
 echo " " >> run-application.sh
+echo "sleep 3" >> run-application.sh
+echo "" >> run-application.sh
 echo "/usr/bin/vm_model_tools/src/cf_utility.exe \\" >> run-application.sh
 echo "      --cf_utility_help=false \\" >> run-application.sh
 echo "      --init_trust=true \\" >> run-application.sh
@@ -62,8 +63,7 @@ echo "" >> run-application.sh
 echo "sleep 3" >> run-application.sh
 echo "" >> run-application.sh
 
-echo "" >> run-application.sh
-echo "Calling keyclient" >> run-application.sh
+echo "\"echo Calling keyclient\"" >> run-application.sh
 echo "" >> run-application.sh
 
 echo "/usr/bin/vm_model_tools/src/cf_key_client.exe \\" >> run-application.sh
@@ -85,6 +85,7 @@ echo "      --key_server_port=\"$KEY_SERVER_PORT"\" >> run-application.sh
 echo "      --certifier_service_URL=\"$POLICY_SERVER_ADDRESS\" \\" >> run-application.sh
 echo "      --service_port=\"$POLICY_SERVER_PORT\"" >> run-application.sh
 echo " " >> run-application.sh
+echo "echo \"Done: run-application.sh\"" >> run-application.sh
 
 echo "Done: create-run-application.sh"
 echo ""
