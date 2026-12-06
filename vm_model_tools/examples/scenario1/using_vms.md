@@ -331,7 +331,9 @@ Let's assume the image we downloaded is in ~/Downloads.
 First, we'll need to install the initram tools, if they are not already installed:
 
 ```script
+
   apt install guestfs-tools
+
 ```
 
 Next, fix the image so you can log in.  You may first have to install a tool
@@ -366,7 +368,9 @@ image, but, if you do, remember to include the argument
 Start the vm:
 
 ```script
+
   virtsh jlm-test-vm
+
 ```
 
 or run it from the virt-manager.
@@ -374,8 +378,10 @@ or run it from the virt-manager.
 Log in to the VM as root and add a certifier user:
 
 ```script
+
   adduser certifier
   usermod -aG sudo certifier
+
 ```
 
 Among other things, this will create a directory called /home/certifier
@@ -384,8 +390,10 @@ on the VHD.
 We need one more program for testing that we should compile:
 
 ```script
+
   cd  $HOST_EXAMPLE_DIR
   g++ -o startup_program.exe startup_program.cc
+
 ```
 
 ### Step 3 - Enable networking
@@ -425,12 +433,14 @@ In the running VM you started up:
 If you have not already defined the following variables, do so:
 
 ```script
+
   export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
   export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
   export VM_CERTIFIER_ROOT=/home/certifier
   export VM_INITRAM_DIR=$VM_FS/tmp
   export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
   export VM_APP_DIR=/home/certifier
+
 ``` 
 
 #### Make sure snpguest is installed on your host.
@@ -442,13 +452,16 @@ environment on the host and you haven't built snpguest on this machine yet,
 install it:
 
 ```shell
+
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
     source "$HOME/.cargo/env"
+
 ```
 
 Now download the snpguest tool:
 
 ```shell
+
   pushd $HOST_CERTIFIER_ROOT
     cd ../virtee
     git clone https://github.com/virtee/snpguest.git
@@ -458,6 +471,7 @@ Now download the snpguest tool:
     # Check
     sudo ./snpguest ok
   popd
+
 ```
 
 
@@ -466,6 +480,7 @@ Now download the snpguest tool:
 Set up some directories on the VM for future use:
 
 ```script
+
   export VM_APP_DIR=/home/certifier
   mkdir $VM_APP_DIR/bin
   chown certifier $VM_APP_DIR/bin
@@ -475,26 +490,38 @@ Set up some directories on the VM for future use:
   chown certifier $VM_APP_DIR/scripts
   mkdir $VM_APP_DIR/libs
   chown certifier $VM_APP_DIR/libs
+
 ```
 
 Install openssh programs on the VHD for file transfer, we assume these are
 already installed on the Host system:
 
 ```script
+
   # Install ssh programs
   apt update
   apt install openssh-client openssh-server
 
   # Optionally, enable copy/paste in VM
   # apt install spice-vdagent
+
 ```
 
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-Copy files from the host machine with the certifier to the staging area on the VHD.
+Make run-application.sh:
 
 ```script
+
+  ./create-run-application.sh
+
+```
+
+Now, copy the files:
+
+```script
+
   # Copy the binaries to the VHD.
   # Check your ip address ip the vm, mine is 192.168.122.50.
   # We assume you've already built the certifier
@@ -503,24 +530,30 @@ Copy files from the host machine with the certifier to the staging area on the V
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
+
 ```
 
 ```script
+
   # Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
 
   scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_CERTIFIER_ROOT/bin
   chmod +x $VM_CERTIFIER_ROOT/bin/*
+
 ```
 
 ```script
+
   # Copy the policy cert to the VHD staging area.
 
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
   chmod 0644 /etc/$POLICY_CERT_FILE_NAME
+
 ```
 
 ```script
+
   # Copy start-script.sh which will be called from systemd. ALso, copy
   # some other scripts and helpers.  All to the VHD stageing area.
 
@@ -528,15 +561,20 @@ Copy files from the host machine with the certifier to the staging area on the V
   scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.50:$VM_APP_DIR/scripts
+
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
+
 ```
 
 ```script
+
   # Copy startup service descriptor for systemd to the staging area.
   scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
+
 ```
 
 ```script
+
   # Copy needed libraries into VHD staging area
   # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
   export HOST_LIB=/usr/lib/x86_64-linux-gnu  # on host machine
@@ -549,6 +587,7 @@ Copy files from the host machine with the certifier to the staging area on the V
   scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+
 ```
 
 #### Notes on networking
@@ -755,19 +794,20 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
 /etc/initramfs-tools/modules, then update:
 
 ```script
-  pushd $VM_INITRAM_CUSTOM_FOLDER
-    update-initramfs -u -k all
-  popd
-```
-Now, rebuild the archive:
 
+  pushd $VM_INITRAM_CUSTOM_FOLDER
+    update-initramfs -c -k -b $VM_INITRAM_DIR
+  popd
+
+```
 ```script
-  find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
+  # old version: find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
 ```
 
 ### Step 12 - Copy the resulting kernel image and initrd for distribution
 
 ```script
+
 pushd $VM_INITRAM_DIR
   cd ..
   mkdir VM_IMAGES|| true
@@ -775,6 +815,7 @@ pushd $VM_INITRAM_DIR
   scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$VM_IMAGES/initrd.img
   scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$VM_IMAGES
 popd
+
 ```
 
 Congratulations, you now you have the files for your target VM in
@@ -830,10 +871,12 @@ them some other way) and you should also also have the command line used for the
 launch.  The measure vm script uses them to call:
 
 ```script
+
  $MEASURE_PROG_DIR/sev-snp-measure.py --mode snp --vcpu-family $CPU_FAMILY \
         --vcpu-model $CPU_MODEL --vcpu-stepping $CPU_STEPPING \
         --ovmf $OVMF_LOCATION --kernel $VM_KERNEL_FILE_NAME \
         --initrd $VM_INITRAM_FILE_NAME
+
 ```
 
 to obtain the measurement.
