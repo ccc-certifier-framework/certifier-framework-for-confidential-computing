@@ -33,7 +33,7 @@ export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-conf
 export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 export VM_CERTIFIER_ROOT=/home/certifier
 export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
-export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
+export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
 ```
 
 All these refer to files on the Host system.
@@ -438,7 +438,7 @@ If you have not already defined the following variables, do so:
   export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
   export VM_CERTIFIER_ROOT=/home/certifier
   export VM_INITRAM_DIR=$VM_FS/tmp
-  export VM_INITRAM_CUSTOMER_FOLDER=$VM_INITRAM_DIR/custom_init
+  export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
   export VM_APP_DIR=/home/certifier
 
 ``` 
@@ -658,7 +658,7 @@ export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
 Then extract the archive:
 
 ```script
-  pushd $VM_INITRAM_CUSTOMER_FOLDER
+  pushd $VM_INITRAM_CUSTOM_FOLDER
     unmkinitramfs -v ../initrd.img .
     ls -l .
   popd
@@ -744,8 +744,17 @@ by certifier applications.
   # You can check it with
   qemu-img info $VM_IMAGES/$WRITEABLE_FS
 
+  # Load nbd and partition
+  modprobe nbd max_part=16 --first-time
+  # apt install gparted   # if not installed
+
   # Make a filesystem
-  qemu-nbd --connect=/dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
+  # mknod -m 0660 /dev/nbd0 b 43 0  # should already be there
+  qemu-nbd -f raw -c /dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
+  lsblk -f
+  # create partition table and partition
+  gparted /dev/nbd0
+  qemu-nbd -f raw --connect=/dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
   mkfs.ext4 /dev/nbd0
   qemu-nbd --disconnect /dev/nbd0
 
@@ -798,7 +807,7 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
 ```script
 
   pushd $VM_INITRAM_CUSTOM_FOLDER
-    update-initramfs -c -k -b $VM_INITRAM_DIR
+    update-initramfs -c -k all -b $VM_INITRAM_DIR
   popd
 
 ```
@@ -812,25 +821,23 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
 
 pushd $VM_INITRAM_DIR
   cd ..
-  mkdir VM_IMAGES|| true
+  mkdir $VM_IMAGES|| true
 
-  scp $VM_INITRAM_DIR/init.img certifier@vm-certifier-guest:$VM_IMAGES/initrd.img
-  scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$VM_IMAGES
+  cp $VM_INITRAM_DIR/init.img $VM_IMAGES
+  cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES
 popd
 
 ```
 
-Congratulations, you now you have the files for your target VM in
-$HOST_EXAMPLE_DIR/distribution.
+Congratulations, you now you have the files for your target VM in $VM_IMAGES.
 
-
-Follow the instructions in instructions.md for the test.
+Now, follow the instructions in instructions.md for the test.
 
 To boot with the vmlinuz and initrd.img you build:
 
 ```script
 
-  export VM_IMAGES=$EXAMPLE_DIR/vm_images
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export WRITEABLE_FS=certifier_writable_disk.img
 
   qemu-system-x86_64 \
