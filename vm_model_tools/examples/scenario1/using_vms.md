@@ -510,7 +510,9 @@ already installed on the Host system:
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-Make run-application.sh:
+Make run-application.sh which is called from startup in the VM.  We do that
+with a shell script create-run-application.sh.  Be sure to edit
+create-run-application.sh before you run it to change relevant variables.
 
 ```script
 
