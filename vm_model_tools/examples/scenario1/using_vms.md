@@ -814,7 +814,7 @@ pushd $VM_INITRAM_DIR
   cd ..
   mkdir VM_IMAGES|| true
 
-  scp $VM_INITRAM_DIR/new_init.img certifier@vm-certifier-guest:$VM_IMAGES/initrd.img
+  scp $VM_INITRAM_DIR/init.img certifier@vm-certifier-guest:$VM_IMAGES/initrd.img
   scp $VM_INITRAM_DIR/vimlinz certifier@vm-certifier-guest:$VM_IMAGES
 popd
 
