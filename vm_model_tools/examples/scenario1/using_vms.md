@@ -29,11 +29,14 @@ We also use:
 Here are the defines we often refer to:
 
 ```script
-export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
-export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
-export VM_CERTIFIER_ROOT=/home/certifier
-export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
-export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
+
+  export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
+  export VM_CERTIFIER_ROOT=/home/certifier
+  export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
+  export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+
 ```
 
 All these refer to files on the Host system.
@@ -534,6 +537,8 @@ Now, copy the files:
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
 
+  # Add your own additional binaries
+
 ```
 
 ```script
@@ -576,6 +581,9 @@ Now, copy the files:
 
 ```
 
+Now we'll stage libraries.  If you added binaries, remember to run ldd or readelf and
+add any additional libraries you need.
+
 ```script
 
   # Copy needed libraries into VHD staging area
@@ -590,6 +598,8 @@ Now, copy the files:
   scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+
+  # If you added other binaries copy any additional libraries.
 
 ```
 
@@ -629,6 +639,7 @@ You should install the intram tools, if you haven't done so before:
 On host:
 
 ```script
+
   # Install update-initramfs, mkinitramfs and mkinitrd
   # as root
   apt update
@@ -637,12 +648,15 @@ On host:
   # Install cpio and gzip
   apt install cpio
   apt-get install gzip
+
 ```
 
 Make openssl-server has started on the VM.
 
 ```script
+
   systemctl start sshd
+
 ```
 
 Copy the vmlinuz and initrd from the VM.  Make a symbolic link to the real
@@ -652,17 +666,21 @@ export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
 export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
 
 ```script
+
   scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR
   scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR
+
 ```
 
 Then extract the archive:
 
 ```script
+
   pushd $VM_INITRAM_CUSTOM_FOLDER
     unmkinitramfs -v ../initrd.img .
     ls -l .
   popd
+
 ```
 
 You should see something like this:
@@ -697,26 +715,32 @@ First, make one more staged file on the VHD:
 Now move the staged files into their final locations on the VHD:
 
 ```script
+
   cp $VM_APP_DIR/bin /usr/bin
   cp $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
   cp $VM_APP_DIR/libs $HOST_LIB  # check this
 
   cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME /etc
   cp $INITRAM_DIR/domain_name /etc/domain_name
+
 ```
 
 Copy the final versions of the file system into $VM_INITRAM_CUSTOM_FOLDER:
 
 ```script
+
   cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
   cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
   # cp -r /home /$VM_INITRAM_CUSTOM_FOLDER/home  # Don't copy /home
+
 ```
 
 Change file permissions, if needed:
 
 ```script
+
   chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
+
 ```
 
 On the VM, /home/certifier should be a symbolic link to /root/home/certifier
@@ -735,8 +759,7 @@ by certifier applications.
 
   # New VHD is in $HOST_EXAMPLE_DIR/vm_images, it will be an image file.
 
-  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
-  mkdir $HOST_EXAMPLE_DIR/vm_images || true
+  mkdir $VM_IMAGES || true
   export WRITEABLE_FS=certifier_writable_disk.img
 
   # Create and format it
@@ -777,15 +800,19 @@ Edit $VM_INITRAM_CUSTOM_FOLDER/init:
   Just before the premount "maybe_break premount":
 
 ```script
+
   mkdir /home || true
   chmod 0755 /home || true
   ROOT=/home
+
 ```
 
 Towards the bottom of the file, before run_scripts /scripts/init-bottom, add:
 
 ```script
+
   exec /lib/systemd/systemd
+
 ```
 
   This does PROC 1 initialization and it should never return.
