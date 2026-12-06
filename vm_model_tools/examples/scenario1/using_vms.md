@@ -11,43 +11,47 @@ repository on a development machine.  This is
 my machine.
 
 $HOST_EXAMPLE_DIR is the directory containing the example application
-and executables. This is $HOST_CERTIFIER_ROOT/ vm_model_tools/examples/scenario1
+and executables. This is $HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
 for me.
 
-$VM_CERTIFIER_ROOT is the top level directory for the Certifier files
-on the virtual disk.  This is /home/certifier in my scripts.
+$VM_INITRAM_DIR is the directory on the host disk where we 
+copy vmlinuz and initrd.img.  It is HOST_EXAMPLE_DIR/tmp in
+my tests.
 
-$VM_INITRAM_DIR is the directory on the virtual disk where we unpack
-initrd and modify it.  It is $VM_CERTIFIER_ROOT/custom_init in my
+$VM_INITRAM_CUSTOM_FOLDER is the directory where we unpack and
+modify initrd.  It is $VM_INITRAM_DIR/custom_init in my
 tests.
+
+$HOST_LIB is the library directory on the host.
+
+$VM_IMAGES is where we put the final vmlinuz, initrd and the writable
+hard disk when we run applications in the VM.
+
+$VM_APP_DIR is the directory on the VM for staging and the mount point in
+the final VM for writeable app files.
 
 We also use:
 
   $HOST_FS to mean "/" on the developer's machine.
   $VM_FS to mean "/" on the developer's machine.
 
-Here are the defines we often refer to:
+But these are informational only.
+
+Here are the defines, all these refer to the Host system.  Define them before
+you continue:
 
 ```script
 
   export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
   export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
-  export VM_CERTIFIER_ROOT=/home/certifier
   export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
   export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export HOST_LIB=/usr/lib/x86_64-linux-gnu
+  export VM_APP_DIR=/home/certifier
 
 ```
-
-All these refer to files on the Host system.
-
-There are a couple of more which are used to distinguish between files on
-the Host filesystem, and the VHD filesystem.  They are:
-
-```script
-export HOST_FS /    # on the development machine
-export VM_FS /      # in the vm
-```
+All these, except for $VM_APP_DIR, refer to files on the Host system.
 
 If you build a VM as part of running the automated SEV test in $HOST_EXAMPLE_DIR,
 in principle, you need not read this document.  The instructions in
@@ -122,7 +126,9 @@ Host system.  If you already have a working KVM on your machine, skip to Step 1.
 First, install the required packages, make sure KVM is sev enabled.
 
 ```script
+
 sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu qemu-kvm cpu-checker qemu-img libvirt-daemon-system qemu-utils
+
 '''
 
 ### Check virtualization capabilities
@@ -130,10 +136,12 @@ sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu
 Execute the following command to make sure your processor supports virtualisation capabilities:
 
 ```script
+
   kvm-ok
   modinfo kvm-amd
   lsmod | grep kvm
   qemu-system-x86_64 --version
+
 ```
 The output of this command and indicates whether KVM can be used or not:
 
@@ -143,22 +151,28 @@ KVM acceleration can be used
 Setup guest services:
 
 ```script
+
   sudo systemctl start libvirtd  # if it hasn't already started
+
 ```
 
 ### Check Virtualization Support
 
 ```script
-egrep -c '(vmx|svm)' /proc/cpuinfo
-lscpu | grep Virtualization
-# how many cpu's do you have?
-nproc
+
+  egrep -c '(vmx|svm)' /proc/cpuinfo
+  lscpu | grep Virtualization
+  # how many cpu's do you have?
+  nproc
+
 ```
 
 ### Check KVM module is available
 
 ```script
+
 lsmod | grep kvm
+
 ```
 
 If virtualization is disabled, enable it in BIOS/UEFI settings.
@@ -166,60 +180,76 @@ If virtualization is disabled, enable it in BIOS/UEFI settings.
 ### Install KVM and Tools
 
 ```script
+
   # Install
   sudo apt update
   sudo apt install qemu-system libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
   # Verify installation
   virsh --version
   qemu-system-x86_64 --version
+
 ```
 
 ### Configure User Permissions
 
 ```script
+
 # Add your user to libvirt and kvm groups
   sudo usermod -aG libvirt $USER
   sudo usermod -aG kvm $USER
+
 ```
 
 ### Apply changes (or log out and back in)
 
 ```script
+
   sudo apt install util-linux-extra
   newgrp libvirt
   # Start libvirt daemon
   sudo systemctl start libvirtd
+
 ```
 
 ### Enable on boot
 
 ```script
+
   sudo systemctl enable libvirtd
+
 ```
 
 ### Check status
 
 ```script
+
 sudo systemctl status libvirtd
+
 ```
 
 ### Check KVM is working
 
 ```script
+
 virsh list --all
+
 ```
 
 ### Check default network
 
 ```script
+
 virsh net-list --all
+
 ```
 
 ### If default network is inactive, start it
 
 ```script
+
 sudo virsh net-start default
 sudo virsh net-autostart default
+
 ```
 
 To run VM's use virt-manager or virtsh
@@ -286,7 +316,7 @@ To create a vm using virt-install:
 
 ```script
 
-# This is notional for now.
+# The following is notional for now.
 
 virt-install image create \
     --container-format bare \
@@ -312,12 +342,11 @@ virt-install \
 ```
 
 
-
 ## Step by step instructions for building the target VM without cloud-init
 
 In the following instructions, there are two Operating systems involved.
 The first is the "Host System," which is typically a development machine
-with the Certifier Framework installed as well a any application specific
+with the Certifier Framework installed as well as any application specific
 executables and libraries implementing the target application.  The other
 Machine is a VHD based VM running under KVM (on the Host System) which
 we refer to as the VHD System.
@@ -430,22 +459,13 @@ In the running VM you started up:
   #   ip addr
   #   ls /sys/class/net
   #   virsh list --all
+
 ```
 
-### Step 4 - Define some useful variables and install some software in the VM
+### Step 4 - Install some software in the VM
 
-If you have not already defined the following variables, do so:
-
-```script
-
-  export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
-  export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
-  export VM_CERTIFIER_ROOT=/home/certifier
-  export VM_INITRAM_DIR=$VM_FS/tmp
-  export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
-  export VM_APP_DIR=/home/certifier
-
-``` 
+We might have to build the snpguest tools if they are not already on the
+Host system.
 
 #### Make sure snpguest is installed on your host.
 
@@ -477,7 +497,6 @@ Now download the snpguest tool:
   popd
 
 ```
-
 
 #### Set up directories and install some software
 
@@ -518,6 +537,11 @@ Make run-application.sh which is called from startup in the VM.  We do that
 with a shell script create-run-application.sh.  Be sure to edit
 create-run-application.sh before you run it to change relevant variables.
 
+TODO: We should reduce the final initrd filesystem size by removing unnecessary files.
+
+First, create the "run-application.sh" file that is called from the startup script
+from systemd.
+
 ```script
 
   ./create-run-application.sh
@@ -541,14 +565,16 @@ Now, copy the files:
 
 ```
 
+Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
+
 ```script
 
-  # Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
-
-  scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_CERTIFIER_ROOT/bin
-  chmod +x $VM_CERTIFIER_ROOT/bin/*
+  scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
+  chmod +x /usr/bin/*
 
 ```
+
+Copy policy cert:
 
 ```script
 
@@ -559,6 +585,8 @@ Now, copy the files:
   chmod 0644 /etc/$POLICY_CERT_FILE_NAME
 
 ```
+
+Copy startup scripts and programs.
 
 ```script
 
@@ -587,8 +615,6 @@ add any additional libraries you need.
 ```script
 
   # Copy needed libraries into VHD staging area
-  # libraries needed will be in $HOST_FS/usr/lib/x86_64-linux-gnu
-  export HOST_LIB=/usr/lib/x86_64-linux-gnu  # on host machine
 
   scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.50:$VM_APP_DIR/libs
@@ -640,8 +666,7 @@ On host:
 
 ```script
 
-  # Install update-initramfs, mkinitramfs and mkinitrd
-  # as root
+  # Install update-initramfs, mkinitramfs and mkinitrd as root
   apt update
   apt install initramfs-tools
 
@@ -662,17 +687,17 @@ Make openssl-server has started on the VM.
 Copy the vmlinuz and initrd from the VM.  Make a symbolic link to the real
 vmlinuz and initrd.
 
-export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
-export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
-
 ```script
 
+  # you might have to change the two exports.
+  export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
+  export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
   scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR
   scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR
 
 ```
 
-Then extract the archive:
+Now extract the archive:
 
 ```script
 
@@ -716,22 +741,29 @@ Now move the staged files into their final locations on the VHD:
 
 ```script
 
-  cp $VM_APP_DIR/bin /usr/bin
-  cp $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
-  cp $VM_APP_DIR/libs $HOST_LIB  # check this
+  cp -r $VM_APP_DIR/bin /usr/bin
+  cp -r $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
+  cp -r $VM_APP_DIR/libs $HOST_LIB  # check this
 
   cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME /etc
   cp $INITRAM_DIR/domain_name /etc/domain_name
 
+  # Do I need this?
+  # cp -r $VM_APP_DIR/var /var
+
 ```
 
-Copy the final versions of the file system into $VM_INITRAM_CUSTOM_FOLDER:
+Copy the final versions in the staged VM files $VM_INITRAM_CUSTOM_FOLDER:
+TODO: Fix this, they were copied BOTH to the local staging area and the
+corresponding areas on the VM for testing.
 
 ```script
 
   cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
   cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
-  # cp -r /home /$VM_INITRAM_CUSTOM_FOLDER/home  # Don't copy /home
+
+  # cp -r /var/$VM_INITRAM_CUSTOM_FOLDER/var
+  # Don't copy /home
 
 ```
 
@@ -839,9 +871,11 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
   popd
 
 ```
+
 ```script
   # old version: find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
 ```
+
 
 ### Step 12 - Copy the resulting kernel image and initrd for distribution
 
