@@ -525,7 +525,7 @@ Copy files from the host machine with the certifier to the staging area on the V
   # some other scripts and helpers.  All to the VHD stageing area.
 
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/arg-processing.inc root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
