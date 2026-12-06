@@ -9,6 +9,9 @@ wait 3
 mkdir /home/certifier || true
 chown certifier /home/certifier || true
 chmod 0750 /home/certifier || true
+mkdir /home/certifier/cf_data || true
+chown certifier /home/certifier/cf_data || true
+chmod 0755 /home/certifier/cf_data || true
 
 wait 1
 
