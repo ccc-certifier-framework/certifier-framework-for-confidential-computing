@@ -22,13 +22,14 @@ $VM_INITRAM_CUSTOM_FOLDER is the directory where we unpack and
 modify initrd.  It is $VM_INITRAM_DIR/custom_init in my
 tests.
 
-$HOST_LIB is the library directory on the host.
+$HOST_LIB is the library directory on the host.  It is
+/usr/lib/x86_64-linux-gnu on my machine.
 
 $VM_IMAGES is where we put the final vmlinuz, initrd and the writable
-hard disk when we run applications in the VM.
+hard disk when we run applications in the VM.  It is $HOST_EXAMPLE_DIR/vm_images
+in my test.
 
-$VM_APP_DIR is the directory on the VM for staging and the mount point in
-the final VM for writeable app files.
+$VM_APP_DIR is the directory on the VM for staging files.
 
 We also use:
 
@@ -560,6 +561,8 @@ Now, copy the files:
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
+  # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
 
   # Add your own additional binaries
 
@@ -581,7 +584,7 @@ Copy policy cert:
   # Copy the policy cert to the VHD staging area.
 
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/app/$POLICY_CERT_FILE_NAME
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:/etc/$POLICY_CERT_FILE_NAME
   chmod 0644 /etc/$POLICY_CERT_FILE_NAME
 
 ```
@@ -595,16 +598,15 @@ Copy startup scripts and programs.
 
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/clean-files.sh root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/cleanup.sh root@192.168.122.50:$VM_APP_DIR/scripts
-
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
 
 ```
 
+Copy startup service descriptor for systemd to the staging area.
+
 ```script
 
-  # Copy startup service descriptor for systemd to the staging area.
+  # destination is currently wrong.
   scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
 
 ```
@@ -660,9 +662,7 @@ Layer 2 switch on the host, and when a VM starts, its virtual network interface
 
 ### Step 6 - Unpack initrd
 
-You should install the intram tools, if you haven't done so before:
-
-On host:
+You should install the intram tools, if you haven't done so before.  On host:
 
 ```script
 
@@ -676,7 +676,7 @@ On host:
 
 ```
 
-Make openssl-server has started on the VM.
+Make openssl-server has started on the host.
 
 ```script
 
@@ -724,47 +724,29 @@ You should see something like this:
   drwxr-xr-x  4 jlm jlm 4096 Nov  3 12:08 var
 
 
-### Step 7 - Copy the needed files from the intermediate VHD to the target initrd
+### Step 7 - Copy the needed files from the intermediate VHD staging areas to the target initrd
 
 First, make one more staged file on the VHD:
 
 ```script
 
   export DOMAIN_NAME=dom0
-
   echo $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
-  scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR/app
+  scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:/etc
 
 ```
 
-Now move the staged files into their final locations on the VHD:
+Now move the staged files from the VHD to the initrd:
 
 ```script
 
-  cp -r $VM_APP_DIR/bin /usr/bin
-  cp -r $VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
-  cp -r $VM_APP_DIR/libs $HOST_LIB  # check this
-
-  cp $VM_APP_DIR/app/$POLICY_CERT_FILE_NAME /etc
-  cp $INITRAM_DIR/domain_name /etc/domain_name
-
-  # Do I need this?
-  # cp -r $VM_APP_DIR/var /var
-
-```
-
-Copy the final versions in the staged VM files $VM_INITRAM_CUSTOM_FOLDER:
-TODO: Fix this, they were copied BOTH to the local staging area and the
-corresponding areas on the VM for testing.  We don't really need to copy
-them to the VM first.
-
-```script
-
-  cp -r /etc $VM_INITRAM_CUSTOM_FOLDER/etc
-  cp -r /usr $VM_INITRAM_CUSTOM_FOLDER/usr
+  scp -r root@192.168.122.50:$VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
+  scp -r root@192.168.122.50:$VM_APP_DIR/bin $VM_INITRAM_CUSTOM_FOLDER/usr/bin
+  scp -r root@192.168.122.50:$VM_APP_DIR/etc $VM_INITRAM_CUSTOM_FOLDER/etc
+  scp -r root@192.168.122.50:$VM_APP_DIR/libs $VM_INITRAM_CUSTOM_FOLDER/usr/lib/x86_64-linux-gnu
 
   # Need this?
-  # cp -r /var/$VM_INITRAM_CUSTOM_FOLDER/var
+  # scp -r  root@192.168.122.50:$VM_APP_DIR/var $VM_INITRAM_CUSTOM_FOLDER/var
 
   # Don't copy /home
 
@@ -777,11 +759,6 @@ Change file permissions, if needed:
   chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
 
 ```
-
-On the VM, /home/certifier should be a symbolic link to /root/home/certifier
-and there should be initialized directories there. /root is the mount point
-for the read/write disk mounted by init on the target system.
-
 
 
 ### Step 8 - Make a new virtual file system
@@ -809,7 +786,9 @@ by certifier applications.
   # Make a filesystem
   # mknod -m 0660 /dev/nbd0 b 43 0  # should already be there
   qemu-nbd -f raw -c /dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
+
   lsblk -f
+
   # create partition table and partition
   gparted /dev/nbd0
   qemu-nbd -f raw --connect=/dev/nbd0 $VM_IMAGES/$WRITEABLE_FS
