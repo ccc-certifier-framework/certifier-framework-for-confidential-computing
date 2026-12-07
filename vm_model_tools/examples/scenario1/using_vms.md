@@ -365,12 +365,13 @@ First, we'll need to install the initram tools, if they are not already installe
 
 ```script
 
+  apt update
   apt install guestfs-tools
 
 ```
 
 Next, fix the image so you can log in.  You may first have to install a tool
-called virt-customize.:
+called virt-customize:
 
 ```script
 
@@ -433,7 +434,7 @@ We need one more program for testing that we should compile:
 ### Step 3 - Enable networking
 
 Note: This is done automatically  by the scripts and is included as
-informative.  Generally, you should NOT do this and skip to 4.
+informative.  Generally, you should NOT do this and skip to step 4.
 
 In the running VM you started up:
 
@@ -465,8 +466,6 @@ In the running VM you started up:
 
 ### Step 4 - Install some software in the VM
 
-We might have to build the snpguest tools if they are not already on the
-Host system.
 
 #### Make sure snpguest is installed on your host.
 
@@ -553,8 +552,8 @@ Now, copy the files:
 
 ```script
 
-  # Copy the binaries to the VHD.
-  # Check your ip address ip the vm, mine is 192.168.122.50.
+  # Copy the certifier and application binaries to the VHD.
+  # Check your ip address in the vm, mine is 192.168.122.50.
   # We assume you've already built the certifier
 
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.50:$VM_APP_DIR/bin
@@ -581,7 +580,8 @@ Copy policy cert:
 
 ```script
 
-  # Copy the policy cert to the VHD staging area.
+  # Copy the policy cert to the VHD staging area.  You may have to change the
+  # name.
 
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:/etc/$POLICY_CERT_FILE_NAME
@@ -607,7 +607,11 @@ Copy startup service descriptor for systemd to the staging area.
 ```script
 
   # destination is currently wrong.
-  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
+  # scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:/usr/lib/systemd/system
+
+  # On the VHD
+  ln -s /usr/lib/systemd/system/startup-service.service  /etc/systemd/system/sysinit.target.wants/startup-service.service
 
 ```
 
@@ -615,6 +619,9 @@ Now we'll stage libraries.  If you added binaries, remember to run ldd or readel
 add any additional libraries you need.
 
 ```script
+
+  # Copy service
+  
 
   # Copy needed libraries into VHD staging area
 
@@ -746,7 +753,7 @@ Now move the staged files from the VHD to the initrd:
   scp -r root@192.168.122.50:$VM_APP_DIR/libs $VM_INITRAM_CUSTOM_FOLDER/usr/lib/x86_64-linux-gnu
 
   # Need this?
-  # scp -r  root@192.168.122.50:$VM_APP_DIR/var $VM_INITRAM_CUSTOM_FOLDER/var
+  scp -r  root@192.168.122.50:$VM_APP_DIR/var $VM_INITRAM_CUSTOM_FOLDER/var
 
   # Don't copy /home
 
@@ -759,6 +766,9 @@ Change file permissions, if needed:
   chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
 
 ```
+
+Make sure /usr/lib/systemd/system/default.target is linked to multi-user.target
+
 
 
 ### Step 8 - Make a new virtual file system
