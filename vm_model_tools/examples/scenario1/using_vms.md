@@ -498,7 +498,7 @@ Now download the snpguest tool:
 
 ```
 
-#### Set up directories and install some software
+#### Set up staging directories and install some software on the VHD
 
 Set up some directories on the VM for future use:
 
@@ -598,30 +598,24 @@ Copy startup scripts and programs.
 
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
 
 ```
 
-Copy startup service descriptor for systemd to the staging area.
+Copy startup service descriptor for systemd to the staging area FS.
 
 ```script
 
-  # destination is currently wrong.
-  # scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:/usr/lib/systemd/system
 
-  # On the VHD
+  # On the VHD  (Might not be needed)
   ln -s /usr/lib/systemd/system/startup-service.service  /etc/systemd/system/sysinit.target.wants/startup-service.service
 
 ```
 
-Now we'll stage libraries.  If you added binaries, remember to run ldd or readelf and
-add any additional libraries you need.
+Now we'll stage libraries.  If you added binaries, remember to run ldd or readelf
+on the binaries and add any additional libraries you need.
 
 ```script
-
-  # Copy service
-  
 
   # Copy needed libraries into VHD staging area
 
@@ -667,7 +661,7 @@ Layer 2 switch on the host, and when a VM starts, its virtual network interface
        local router's DHCP server (or uses a static IP on that subnet).
 
 
-### Step 6 - Unpack initrd
+### Step 6 - Unpack initrd on Host system
 
 You should install the intram tools, if you haven't done so before.  On host:
 
@@ -683,7 +677,7 @@ You should install the intram tools, if you haven't done so before.  On host:
 
 ```
 
-Make openssl-server has started on the host.
+Make openssl-server has started on the host.  (Probably not needed)
 
 ```script
 
@@ -691,16 +685,15 @@ Make openssl-server has started on the host.
 
 ```
 
-Copy the vmlinuz and initrd from the VM.  Make a symbolic link to the real
-vmlinuz and initrd.
+Copy the vmlinuz and initrd from the VM.
 
 ```script
 
-  # you might have to change the two exports.
+  # You might have to change the two exports.
   export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
   export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
-  scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR
-  scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR
+  scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR/vmlinuz
+  scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR/initrd.img
 
 ```
 
@@ -830,7 +823,7 @@ Edit $VM_INITRAM_CUSTOM_FOLDER/init:
 
 ```
 
-Towards the bottom of the file, before run_scripts /scripts/init-bottom, add:
+Towards the bottom of the file, just before "# Move /run to the root", add:
 
 ```script
 
@@ -886,6 +879,9 @@ Congratulations, you now you have the files for your target VM in $VM_IMAGES.
 
 Now, follow the instructions in instructions.md for the test.
 
+
+### Start the constructed VM
+
 To boot with the vmlinuz and initrd.img you build:
 
 ```script
@@ -905,7 +901,39 @@ To boot with the vmlinuz and initrd.img you build:
 
 ```
 
-Todo:  Add sev stuff.  Maybe add:
+You can direct boot from virt-manager. To configure a direct kernel boot
+in virt-manager:
+
+  1. Create the VM in virt-manager with your CPU, RAM, disk, and network settings.
+  2. Open the VM's Details (i icon) -> Overview -> XML tab (or edit via virsh edit <vm-name>).
+  3. Inside <os>, add <kernel>, <initrd>, and optional <cmdline> elements with full host paths:
+
+```script
+
+  xml
+  <os>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <kernel>/var/lib/libvirt/images/vmlinuz</kernel>
+    <initrd>/var/lib/libvirt/images/initrd.img</initrd>
+    <cmdline>root=/dev/vda1 console=ttyS0</cmdline>
+  </os>
+
+```
+
+You can also user libvirt; in a libvirt VM definition (virsh edit my-vm), place
+<kernel>, <initrd>, and <cmdline> inside <os>:
+
+```script
+xml
+<os>
+  <type arch="x86_64" machine="q35">hvm</type>
+  <kernel>/path/to/vmlinuz</kernel>
+  <initrd>/path/to/initrd.img</initrd>
+  <cmdline>root=/dev/vda1 console=ttyS0</cmdline>
+</os>
+```
+
+For Sev (TODO), you may have to add:
 
 ```script
 
