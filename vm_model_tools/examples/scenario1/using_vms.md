@@ -345,7 +345,7 @@ virt-install \
 
 ## Step by step instructions for building the target VM without cloud-init
 
-In the following instructions, there are two Operating systems involved.
+In the following instructions, there are two operating systems involved.
 The first is the "Host System," which is typically a development machine
 with the Certifier Framework installed as well as any application specific
 executables and libraries implementing the target application.  The other
