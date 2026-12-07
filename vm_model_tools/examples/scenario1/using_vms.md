@@ -559,9 +559,17 @@ Now, copy the files:
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
+
   # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
+
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/ root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
+
 
   # Add your own additional binaries
 
@@ -593,7 +601,7 @@ Copy startup scripts and programs.
 
 ```script
 
-  # Copy start-script.sh which will be called from systemd. ALso, copy
+  # Copy start-script.sh which will be called from systemd. Also, copy
   # some other scripts and helpers.  All to the VHD stageing area.
 
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
@@ -621,12 +629,14 @@ on the binaries and add any additional libraries you need.
 
   scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libcrypto.so.3 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libssl.so.3 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libuuid.so.1 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+
+  # The following are already there.
+  # scp $HOST_LIB/libcrypto.so.3 root@192.168.122.50:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libssl.so.3 root@192.168.122.50:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
 
   # If you added other binaries copy any additional libraries.
 
