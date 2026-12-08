@@ -70,7 +70,7 @@ VM environment, any program that can access the the Certifier primitives
 (like cf_utility.exe) must be part of a measurement (or verified in another
 way before being run) and so should start up scripts as well as the policy
 certificates for the security domains the VM operates in.  These measured
-quantities are not be mutable once the target VM is built.  The resulting
+quantities are not mutable once the target VM is built.  The resulting
 measurement of the target VM is the "trust anchor" that is attested to
 and compared to the security domain rules in which it runs by the Certifier
 Policy Server.
@@ -89,17 +89,20 @@ file system in initrd containing all the executables and "trusted"
 configuration files.  We use the terms "initrd" and intramfs" interchangeably
 although there are some differences.
 
-To run such a target VM:
+Ideally, to run such a target VM:
 
-  1. You must use a secure measured hypervisor that is sev enlightened (when
-  using SNP).  This hypervisor should be measured (to avoid single
+  1. You should use a secure measured hypervisor that is sev enlightened
+  (when using SNP).  This hypervisor should be measured (to avoid single
   stepping attacks).  {describe in appendix later]
   2. Use the bootable kernel consisting of a compressed kernel
-  (vmlinuz) and an initial (and in some cases persistant) file system
+  (vmlinuz) and an initial (and in some cases persistent) file system
   initrd, described above.
   3. You must supply the hypervisor with a virutalization shim and a
   command line for the kernel you are booting.  This is usually QEMU
   but eventually, we'd like to use Firecracker.
+
+However, this document focuses on step 2 and running the resulting VM in
+the conventional way for testing.
 
 To build the VM in step 2, we need to start with a "small" Linux OS.  You
 could build our own but we will start with an existing one from Debian
@@ -123,224 +126,8 @@ Instructions for building and running the VM follow.
 
 Most people already have a KVM installed.  If not, do the following on their
 Host system.  If you already have a working KVM on your machine, skip to Step 1.
+If not, see the Appendix below.
 
-First, install the required packages, make sure KVM is sev enabled.
-
-```script
-
-sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu qemu-kvm cpu-checker qemu-img libvirt-daemon-system qemu-utils
-
-'''
-
-### Check virtualization capabilities
-
-Execute the following command to make sure your processor supports virtualisation capabilities:
-
-```script
-
-  kvm-ok
-  modinfo kvm-amd
-  lsmod | grep kvm
-  qemu-system-x86_64 --version
-
-```
-The output of this command and indicates whether KVM can be used or not:
-
-INFO: /dev/kvm exists
-KVM acceleration can be used
-
-Setup guest services:
-
-```script
-
-  sudo systemctl start libvirtd  # if it hasn't already started
-
-```
-
-### Check Virtualization Support
-
-```script
-
-  egrep -c '(vmx|svm)' /proc/cpuinfo
-  lscpu | grep Virtualization
-  # how many cpu's do you have?
-  nproc
-
-```
-
-### Check KVM module is available
-
-```script
-
-lsmod | grep kvm
-
-```
-
-If virtualization is disabled, enable it in BIOS/UEFI settings.
-
-### Install KVM and Tools
-
-```script
-
-  # Install
-  sudo apt update
-  sudo apt install qemu-system libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
-  # Verify installation
-  virsh --version
-  qemu-system-x86_64 --version
-
-```
-
-### Configure User Permissions
-
-```script
-
-# Add your user to libvirt and kvm groups
-  sudo usermod -aG libvirt $USER
-  sudo usermod -aG kvm $USER
-
-```
-
-### Apply changes (or log out and back in)
-
-```script
-
-  sudo apt install util-linux-extra
-  newgrp libvirt
-  # Start libvirt daemon
-  sudo systemctl start libvirtd
-
-```
-
-### Enable on boot
-
-```script
-
-  sudo systemctl enable libvirtd
-
-```
-
-### Check status
-
-```script
-
-sudo systemctl status libvirtd
-
-```
-
-### Check KVM is working
-
-```script
-
-virsh list --all
-
-```
-
-### Check default network
-
-```script
-
-virsh net-list --all
-
-```
-
-### If default network is inactive, start it
-
-```script
-
-sudo virsh net-start default
-sudo virsh net-autostart default
-
-```
-
-To run VM's use virt-manager or virtsh
-
-```script
-virt-manager
-    1. Click "Create a new virtual machine"
-    2. Select installation method (ISO)
-    3. Choose OS type and version
-    4. Allocate RAM and CPUs
-    5. Create disk image
-    6. Name VM and configure network
-    7. Begin installation
-
-virsh list --all
-```
-
-### Some commands you might use
-
-```script
-# List all VMs
-virsh list --all
-
-# Start VM
-virsh start ubuntu-vm
-
-# Shutdown VM gracefully
-virsh shutdown ubuntu-vm
-
-# Force stop VM
-virsh destroy ubuntu-vm
-
-# Reboot VM
-virsh reboot ubuntu-vm
-
-# Suspend VM
-virsh suspend ubuntu-vm
-
-# Resume VM
-virsh resume ubuntu-vm
-VM Information
-
-# VM details
-virsh dominfo ubuntu-vm
-
-# VM configuration XML
-virsh dumpxml ubuntu-vm
-
-# Console access
-virsh console ubuntu-vm
-
-# VNC display info
-virsh vncdisplay ubuntu-vm
-Delete VM
-
-# Remove VM (keeps disk)
-virsh undefine ubuntu-vm
-
-# Remove VM and disk
-virsh undefine ubuntu-vm --remove-all-storage
-```
-
-To create a vm using virt-install:
-
-```script
-
-# The following is notional for now.
-
-virt-install image create \
-    --container-format bare \
-    --network bridge=br0,model=virtio
-    --disk-format qcow2 \
-    --property hw_disk_bus=scsi \
-    --property hw_scsi_model=virtio-scsi \
-    --property os_type=linux \
-    --property os_distro=debian \
-    --property os_admin_user=debian \
-    --property os_version='10.9.1' \
-    --public \
-    --file debian-13-generic-amd64-20250811-2201.qcow2 \
-    debian-13-generic-amd64-20250811-2201.qcow2
-
-virt-install \
-  --name jlm-test-vm\
-  --ram 4096 \
-  --vcpus 2 \
-  --disk path=/var/lib/libvirt/images/vm-nat.qcow2,size=20 \
-  --network network=default,model=virtio \
-  --cdrom /path/to/image.iso
-```
 
 
 ## Step by step instructions for building the target VM without cloud-init
@@ -398,7 +185,7 @@ image, but, if you do, remember to include the argument
 "--network network=default,model=virtio".
 
 
-### Step 2 - Run the VHD under a hypervisor
+### Step 2 - Run the VM
 
 Start the vm:
 
@@ -422,7 +209,8 @@ Log in to the VM as root and add a certifier user:
 Among other things, this will create a directory called /home/certifier
 on the VHD.
 
-We need one more program for testing that we should compile:
+We need one more program for testing that we should compile on the
+Host system:
 
 ```script
 
@@ -467,7 +255,10 @@ In the running VM you started up:
 ### Step 4 - Install some software in the VM
 
 
-#### Make sure snpguest is installed on your host.
+#### Make sure snpguest is installed on your VM.
+
+You may have to install it in VHD on your VHD.  But you can
+try to install it on the Host and copy it.
 
 If you already have snpguest on the VHD system, skip this step.
 
@@ -516,7 +307,7 @@ Set up some directories on the VM for future use:
 
 ```
 
-Install openssh programs on the VHD for file transfer, we assume these are
+Install openssh programs on the guest VM for file transfer, we assume these are
 already installed on the Host system:
 
 ```script
@@ -548,7 +339,8 @@ from systemd.
 
 ```
 
-Now, copy the files:
+Now, copy the files.   Note that in the scripts to build the VM, this all happens
+automatically.
 
 ```script
 
@@ -579,6 +371,7 @@ Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
 
 ```script
 
+  # Consider: using snphost and copy the certs instead?
   scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
   chmod +x /usr/bin/*
 
@@ -642,38 +435,11 @@ on the binaries and add any additional libraries you need.
 
 ```
 
-#### Notes on networking
-
-In a KVM/QEMU setup, a network bridge starts through your host's network manager
-or libvirt service—not inside the guest VM itself. The bridge acts as a virtual
-Layer 2 switch on the host, and when a VM starts, its virtual network interface
-(vnetX) attaches to that bridge.
-
-1. Host network service brings up the bridge (br0)
-   A persistent bridge (such as br0) is usually created via NetworkManager
-     (nmcli or nmtui), Netplan, or systemd-networkd.
-   When the host boots (or when you apply/activate the network profile),
-     the host brings the bridge interface up, attaches the physical
-     Ethernet interface as a member/slave, and assigns the IP configuration
-     to the bridge rather than the raw Ethernet port.  (Note: If you use libvirt's
-         default NAT network, libvirtd starts its own virtual bridge, typically
-         virbr0, automatically when the network is set to autostart.)
-2. VM startup plugs a tap/vnet interface into the bridge
-    When you start a KVM guest configured to use the bridge (via virt-manager,
-       virsh, or virt-install), QEMU/libvirt creates a virtual tap/vnet interface
-       for that VM and links it into the bridge.
-    For unprivileged (qemu:///session) VMs using a bridge helper,
-       /usr/lib/qemu/qemu-bridge-helper (with SUID permissions) and
-       /etc/qemu/bridge.conf allow the VM process to attach to an allowed bridge.
-3. Guest VM gets on the network
-    Once attached to the bridge, the guest VM sends traffic directly onto the
-       bridged network segment and typically receives an IP address from the
-       local router's DHCP server (or uses a static IP on that subnet).
-
 
 ### Step 6 - Unpack initrd on Host system
 
-You should install the intram tools, if you haven't done so before.  On host:
+You should install the intram tools on the Host system, if you haven't done
+so before:
 
 ```script
 
@@ -687,7 +453,7 @@ You should install the intram tools, if you haven't done so before.  On host:
 
 ```
 
-Make openssl-server has started on the host.  (Probably not needed)
+Make sure openssl-server has started on the host.  (Probably not needed)
 
 ```script
 
@@ -981,3 +747,256 @@ launch.  The measure vm script uses them to call:
 
 to obtain the measurement.
 
+
+
+
+#  Apendix 1 --- Installing and configuring KVM
+
+
+
+First, install the required packages, make sure KVM is sev enabled.
+
+```script
+
+sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu qemu-kvm cpu-checker qemu-img libvirt-daemon-system qemu-utils
+
+'''
+
+### Check virtualization capabilities
+
+Execute the following command to make sure your processor supports virtualisation capabilities:
+
+```script
+
+  kvm-ok
+  modinfo kvm-amd
+  lsmod | grep kvm
+  qemu-system-x86_64 --version
+
+```
+The output of this command and indicates whether KVM can be used or not:
+
+INFO: /dev/kvm exists
+KVM acceleration can be used
+
+Setup guest services:
+
+```script
+
+  sudo systemctl start libvirtd  # if it hasn't already started
+
+```
+
+### Check Virtualization Support
+
+```script
+
+  egrep -c '(vmx|svm)' /proc/cpuinfo
+  lscpu | grep Virtualization
+  # how many cpu's do you have?
+  nproc
+
+```
+
+### Check KVM module is available
+
+```script
+
+lsmod | grep kvm
+
+```
+
+If virtualization is disabled, enable it in BIOS/UEFI settings.
+
+### Install KVM and Tools
+
+```script
+
+  # Install
+  sudo apt update
+  sudo apt install qemu-system libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
+  # Verify installation
+  virsh --version
+  qemu-system-x86_64 --version
+
+```
+
+### Configure User Permissions
+
+```script
+
+# Add your user to libvirt and kvm groups
+  sudo usermod -aG libvirt $USER
+  sudo usermod -aG kvm $USER
+
+```
+
+### Apply changes (or log out and back in)
+
+```script
+
+  sudo apt install util-linux-extra
+  newgrp libvirt
+  # Start libvirt daemon
+  sudo systemctl start libvirtd
+
+```
+
+### Enable on boot
+
+```script
+
+  sudo systemctl enable libvirtd
+
+```
+
+### Check status
+
+```script
+
+sudo systemctl status libvirtd
+
+```
+
+### Check KVM is working
+
+```script
+
+virsh list --all
+
+```
+
+### Check default network
+
+```script
+
+virsh net-list --all
+
+```
+
+### If default network is inactive, start it
+
+```script
+
+sudo virsh net-start default
+sudo virsh net-autostart default
+
+```
+
+To run VM's use virt-manager or virtsh
+
+```script
+virt-manager
+    1. Click "Create a new virtual machine"
+    2. Select installation method (ISO)
+    3. Choose OS type and version
+    4. Allocate RAM and CPUs
+    5. Create disk image
+    6. Name VM and configure network
+    7. Begin installation
+
+virsh list --all
+```
+
+### Some commands you might use
+
+```script
+# List all VMs
+virsh list --all
+
+# Start VM
+virsh start ubuntu-vm
+
+# Shutdown VM gracefully
+virsh shutdown ubuntu-vm
+
+# Force stop VM
+virsh destroy ubuntu-vm
+
+# Reboot VM
+virsh reboot ubuntu-vm
+
+# Suspend VM
+virsh suspend ubuntu-vm
+
+# Resume VM
+virsh resume ubuntu-vm
+VM Information
+
+# VM details
+virsh dominfo ubuntu-vm
+
+# VM configuration XML
+virsh dumpxml ubuntu-vm
+
+# Console access
+virsh console ubuntu-vm
+
+# VNC display info
+virsh vncdisplay ubuntu-vm
+Delete VM
+
+# Remove VM (keeps disk)
+virsh undefine ubuntu-vm
+
+# Remove VM and disk
+virsh undefine ubuntu-vm --remove-all-storage
+```
+
+To create a vm using virt-install:
+
+```script
+
+# The following is notional for now.
+
+virt-install image create \
+    --container-format bare \
+    --network bridge=br0,model=virtio
+    --disk-format qcow2 \
+    --property hw_disk_bus=scsi \
+    --property hw_scsi_model=virtio-scsi \
+    --property os_type=linux \
+    --property os_distro=debian \
+    --property os_admin_user=debian \
+    --property os_version='10.9.1' \
+    --public \
+    --file debian-13-generic-amd64-20250811-2201.qcow2 \
+    debian-13-generic-amd64-20250811-2201.qcow2
+
+virt-install \
+  --name jlm-test-vm\
+  --ram 4096 \
+  --vcpus 2 \
+  --disk path=/var/lib/libvirt/images/vm-nat.qcow2,size=20 \
+  --network network=default,model=virtio \
+  --cdrom /path/to/image.iso
+```
+
+
+# Appendix 2 -Notes on networking
+
+In a KVM/QEMU setup, a network bridge starts through your host's network manager
+or libvirt service—not inside the guest VM itself. The bridge acts as a virtual
+Layer 2 switch on the host, and when a VM starts, its virtual network interface
+(vnetX) attaches to that bridge.
+
+1. Host network service brings up the bridge (br0)
+   A persistent bridge (such as br0) is usually created via NetworkManager
+     (nmcli or nmtui), Netplan, or systemd-networkd.
+   When the host boots (or when you apply/activate the network profile),
+     the host brings the bridge interface up, attaches the physical
+     Ethernet interface as a member/slave, and assigns the IP configuration
+     to the bridge rather than the raw Ethernet port.  (Note: If you use libvirt's
+         default NAT network, libvirtd starts its own virtual bridge, typically
+         virbr0, automatically when the network is set to autostart.)
+2. VM startup plugs a tap/vnet interface into the bridge
+    When you start a KVM guest configured to use the bridge (via virt-manager,
+       virsh, or virt-install), QEMU/libvirt creates a virtual tap/vnet interface
+       for that VM and links it into the bridge.
+    For unprivileged (qemu:///session) VMs using a bridge helper,
+       /usr/lib/qemu/qemu-bridge-helper (with SUID permissions) and
+       /etc/qemu/bridge.conf allow the VM process to attach to an allowed bridge.
+3. Guest VM gets on the network
+    Once attached to the bridge, the guest VM sends traffic directly onto the
+       bridged network segment and typically receives an IP address from the
+       local router's DHCP server (or uses a static IP on that subnet).
