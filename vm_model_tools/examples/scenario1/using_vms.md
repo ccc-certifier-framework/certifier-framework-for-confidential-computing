@@ -356,7 +356,6 @@ automatically.
   # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
 
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/ root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
@@ -423,15 +422,36 @@ on the binaries and add any additional libraries you need.
   scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.50:$VM_APP_DIR/libs
   scp $HOST_LIB/libuuid.so.1 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
 
-  # The following are already there.
+  # The following are already in the target /usr/lib/x86_64-linux-gnu
   # scp $HOST_LIB/libcrypto.so.3 root@192.168.122.50:$VM_APP_DIR/libs
   # scp $HOST_LIB/libssl.so.3 root@192.168.122.50:$VM_APP_DIR/libs
   # scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
   # scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
 
   # If you added other binaries copy any additional libraries.
+
+```
+
+Copy the staged files to their final destination on the VM.
+
+```script
+
+  # On the VM
+  export VM_APP_DIR=/home/certifier
+
+  mkdir /scripts || true
+  # scripts
+  cp $VM_APP_DIR/scripts/* /scripts
+
+  # bin
+  cp $VM_APP_DIR/bin/* /usr/bin
+
+  # libs
+  cp $VM_APP_DIR/libs/libprotobuf.so.32 /usr/lib/x86_64-linux-gnu
+  cp $VM_APP_DIR/libs/libgflags.so.2.2 /usr/lib/x86_64-linux-gnu
+  cp $VM_APP_DIR/libs/libuuid.so.1 /usr/lib/x86_64-linux-gnu
 
 ```
 
@@ -516,13 +536,13 @@ Now move the staged files from the VHD to the initrd:
 
 ```script
 
-  scp -r root@192.168.122.50:$VM_APP_DIR/scripts $VM_INITRAM_CUSTOM_FOLDER/scripts
-  scp -r root@192.168.122.50:$VM_APP_DIR/bin $VM_INITRAM_CUSTOM_FOLDER/usr/bin
-  scp -r root@192.168.122.50:$VM_APP_DIR/etc $VM_INITRAM_CUSTOM_FOLDER/etc
-  scp -r root@192.168.122.50:$VM_APP_DIR/libs $VM_INITRAM_CUSTOM_FOLDER/usr/lib/x86_64-linux-gnu
+  scp -r root@192.168.122.50:/scripts $VM_INITRAM_CUSTOM_FOLDER
+  scp -r root@192.168.122.50:/usr/bin $VM_INITRAM_CUSTOM_FOLDER/usr
+  scp -r root@192.168.122.50:/etc $VM_INITRAM_CUSTOM_FOLDER
+  scp -r root@192.168.122.50:/usr/lib $VM_INITRAM_CUSTOM_FOLDER/usr
 
   # Need this?
-  scp -r  root@192.168.122.50:$VM_APP_DIR/var $VM_INITRAM_CUSTOM_FOLDER/var
+  scp -r  root@192.168.122.50:/var $VM_INITRAM_CUSTOM_FOLDER
 
   # Don't copy /home
 
@@ -622,18 +642,21 @@ Recompress initrd.img.  On the host:
 
 You may need to inject special drivers for your VM.  Make sure
 your module names (e.g., virtio_blk, virtio_net) are listed in
-/etc/initramfs-tools/modules, then update:
+/etc/initramfs-tools/modules, then update (you may have to be root):
 
 ```script
 
   pushd $VM_INITRAM_CUSTOM_FOLDER
-    update-initramfs -c -k all -b $VM_INITRAM_DIR
+    # update-initramfs -v -c -b $VM_INITRAM_DIR
+    sudo bash
+    find . -print0 | cpio --null -o -H newc | gzip -c > ../new_initrd.img
   popd
 
-```
-
-```script
   # old version: find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
+  # find . | cpio -o -H newc | gzip -9 > ../initrd.img
+  # find . | cpio --quiet --dereference -o -H newc | lzma -7 > ../cusotm.initrd.lz
+  # find . | cpio -o -H newc | xz --check=crc32 > ../initrd.img
+
 ```
 
 
