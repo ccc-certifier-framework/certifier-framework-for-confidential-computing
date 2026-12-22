@@ -709,17 +709,19 @@ in virt-manager:
 
 ```script
 
-  xml
-  <os>
-    <type arch='x86_64' machine='q35'>hvm</type>
-    <kernel>/var/lib/libvirt/images/vmlinuz</kernel>
-    <initrd>/var/lib/libvirt/images/initrd.img</initrd>
-    <cmdline>root=/dev/vda1 console=ttyS0</cmdline>
-  </os>
+  virt-install \
+    --name jlm-new-vm \
+    --ram 4096 \
+    --vcpus 2 \
+    --osinfo=debiantrixie \
+    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0 root=/dev/vda1"
+    # mount /dev/vda /home
 
+    #--disk=$HOST_EXAMPLE_DIR/certifier_writable_disk.img --import\
+    #--disk path=$HOST_EXAMPLE_DIR/certifier_writable_disk.img,size=20 \
 ```
 
-You can also user libvirt; in a libvirt VM definition (virsh edit my-vm), place
+You can also use libvirt; in a libvirt VM definition (virsh edit my-vm), place
 <kernel>, <initrd>, and <cmdline> inside <os>:
 
 ```script
