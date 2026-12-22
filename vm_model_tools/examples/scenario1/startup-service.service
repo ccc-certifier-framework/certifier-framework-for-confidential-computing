@@ -7,7 +7,7 @@ After=network.target
 Type=oneshot
 ExecStart=/scripts/startup-script.sh
 User=root
-WorkingDirectory=/home/certifier/app
+WorkingDirectory=/
 RemainAfterExit=yes
 
 [Install]
