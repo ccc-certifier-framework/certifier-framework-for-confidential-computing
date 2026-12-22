@@ -396,6 +396,7 @@ Copy startup scripts and programs.
   # Copy start-script.sh which will be called from systemd. Also, copy
   # some other scripts and helpers.  All to the VHD stageing area.
 
+  chmod +x $HOST_EXAMPLE_DIR/startup-script.sh HOST_EXAMPLE_DIR/run-application.sh
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
 
@@ -409,6 +410,8 @@ Copy startup service descriptor for systemd to the staging area FS.
 
   # On the VHD  (Might not be needed)
   ln -s /usr/lib/systemd/system/startup-service.service  /etc/systemd/system/sysinit.target.wants/startup-service.service
+
+  Fix startup-script.sh
 
 ```
 
@@ -607,9 +610,8 @@ root file system in the target VM.  init mounts a  writable filesystem is at /ro
 The command line to start the VM thinks this is the final disk based filesystem
 but it isn't.
 
-Edit $VM_INITRAM_CUSTOM_FOLDER/init:
-
-  Just before the premount "maybe_break premount":
+Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just before the premount
+"maybe_break premount":
 
 ```script
 
@@ -617,13 +619,30 @@ Edit $VM_INITRAM_CUSTOM_FOLDER/init:
   chmod 0755 /home || true
   ROOT=/home
 
+  # change to:
+  ROOT=
+  mount /dev/vda /home
+  exec /lib/systemd/systemd
+
 ```
 
-Towards the bottom of the file, just before "# Move /run to the root", add:
+Declare default.target, and edit fstab so systemd doesn't try to remount:
 
 ```script
 
-  exec /lib/systemd/systemd
+  pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
+    mv default.target default.target.old  || true
+    ln -s ./multi-user.target ./default.target
+  popd
+
+  Remove or comment out everything in /etc/fstab.
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
+    mv ./startup-service.service $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
+    ln -s ../startup-service.service ./startup-service.service
+    chmod +x $VM_INITRAM_CUSTOM_FOLDER/scripts/startup-script.sh
+  popd
+
 
 ```
 
@@ -638,6 +657,7 @@ Later.
 
 ### Step 11 - Repack initrd
 
+mv ~/src/github.com/certifier-framework-for-confidential-computing/vm_model_tools/examples/scenario1/tmp/custom_init/etc/systemd/system/sysinit.target.wants/startup-service.service $VM_CUSTOM_FOLDTOM_FOLDER/etc/systemd/system
 Recompress initrd.img.  On the host:
 
 You may need to inject special drivers for your VM.  Make sure
@@ -647,8 +667,6 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
 ```script
 
   pushd $VM_INITRAM_CUSTOM_FOLDER
-    # update-initramfs -v -c -b $VM_INITRAM_DIR
-    sudo bash
     find . -print0 | cpio --null -o -H newc | gzip -c > ../new_initrd.img
   popd
 
@@ -668,7 +686,7 @@ pushd $VM_INITRAM_DIR
   cd ..
   mkdir $VM_IMAGES|| true
 
-  cp $VM_INITRAM_DIR/init.img $VM_IMAGES
+  cp $VM_INITRAM_DIR/new_initrd.img $VM_IMAGES/initrd.img
   cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES
 popd
 
@@ -689,14 +707,14 @@ To boot with the vmlinuz and initrd.img you build:
   export WRITEABLE_FS=certifier_writable_disk.img
 
   qemu-system-x86_64 \
-    -enable-kvm \
-    -m 4G \
-    -smp 2 \
+    -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
     -append "root=/dev/vda1 console=ttyS0" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
     -nographic
+
+    # add init=/usr/bin/sh for debug
 
 ```
 
