@@ -300,14 +300,18 @@ Set up some directories on the VHD for future use:
 
 ```script
 
-  mkdir $VM_APP_DIR/bin
+  export VM_APP_DIR=/home/certifier
+  mkdir $VM_APP_DIR || true
+  mkdir $VM_APP_DIR/bin || true
   chown certifier $VM_APP_DIR/bin
-  mkdir $VM_APP_DIR/app
+  mkdir $VM_APP_DIR/app || true
   chown certifier $VM_APP_DIR/app
-  mkdir $VM_APP_DIR/scripts
+  mkdir $VM_APP_DIR/scripts || true
   chown certifier $VM_APP_DIR/scripts
-  mkdir $VM_APP_DIR/libs
+  mkdir $VM_APP_DIR/libs || true
   chown certifier $VM_APP_DIR/libs
+  mkdir $VM_APP_DIR/cf_data || true
+  chown certifier $VM_APP_DIR/cf_data
 
 ```
 
@@ -339,7 +343,9 @@ from systemd.
 
 ```script
 
-  ./create-run-application.sh
+  pushd $HOST_EXAMPLE_DIR
+    ./create-run-application.sh
+  popd
 
 ```
 
@@ -377,10 +383,11 @@ Copy policy cert:
   # Copy the policy cert and domain name to the VHD staging area.
   # You may have to change the name.
 
-  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
-  chmod 0644 /etc/$POLICY_CERT_FILE_NAME
-  echo $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
-  scp $$VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR
+  pushd $VM_INITRAM_DIR
+    scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
+    echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
+    scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR
+  popd
 
 ```
 
@@ -388,7 +395,7 @@ Copy the scripts to the staging area:
 
 ```script
 
-  scp $HOST_EXAMPLE_DIR/run_application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/run-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-script.sh  root@192.168.122.50:$VM_APP_DIR/scripts
 
 ``
@@ -422,7 +429,6 @@ Copy the staged files to their final destination on the VM.
   # On the VM
   export VM_APP_DIR=/home/certifier
 
-  mkdir /scripts || true
   # scripts
   cp $VM_APP_DIR/scripts/* /scripts
 
@@ -477,6 +483,7 @@ Now extract the archive:
 
 ```script
 
+  mkdir $VM_INITRAM_CUSTOM_FOLDER || true
   pushd $VM_INITRAM_CUSTOM_FOLDER
     unmkinitramfs -v ../initrd.img .
     ls -l .
@@ -531,6 +538,15 @@ On VHD:
   # Don't copy /home
 ```
 
+Remove them from the VHD:
+
+```scripts
+  pushd /
+    rm ./*.tar
+  popd
+```
+
+
 Untar moved files and remove tars:
 
 ```script
@@ -556,7 +572,7 @@ Fix files and links on the local machine.
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
     cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
     pushd sysinit.target.wants
-      mv ./startup-service.service ./startup-service.service.old
+      mv ./startup-service.service ./startup-service.service.old  || true
       ln -s ../startup-service.service ./startup-service.service
     popd
 
@@ -711,8 +727,6 @@ Now, follow the instructions in instructions.md for the test.
 To boot with the vmlinuz and initrd.img you build:
 
 ```script
-
-  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
 
   qemu-system-x86_64 \
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
