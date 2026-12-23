@@ -396,28 +396,9 @@ Copy startup scripts and programs.
   # Copy start-script.sh which will be called from systemd. Also, copy
   # some other scripts and helpers.  All to the VHD stageing area.
 
-  chmod +x $HOST_EXAMPLE_DIR/startup-script.sh HOST_EXAMPLE_DIR/run-application.sh
+  chmod +x $HOST_EXAMPLE_DIR/startup-script.sh $HOST_EXAMPLE_DIR/run-application.sh
   scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
-
-```
-
-Fix systemd files.
-
-```script
-
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
-    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
-    mv ./startup-service.service ./startup-service.service.old
-    ln -s ../startup-service.service ./startup-service.service
-  popd
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/multi-user.target.wants
-    mv ./dbus.service ./dbus.service.old
-    ln -s ../dbus.service ./dbus.service
-    mv ./systemd-logind.service ./systemd-logind.service.old
-    ln -s ../systemd-logind.service ./systemd-logind.service
-  popd
-  # sshd service?
 
 ```
 
@@ -642,7 +623,6 @@ by certifier applications.
 
 ```
 
-
 ### Step 9 - Modify the init script in the initrd filesystem
 
 Make changes to init ($VM_INITRAM_CUSTOM_FOLDER/init) to ensure it remains the
@@ -650,24 +630,27 @@ root file system in the target VM.  init mounts a  writable filesystem is at /ro
 The command line to start the VM thinks this is the final disk based filesystem
 but it isn't.
 
-Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just before the premount
-"maybe_break premount":
+Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just after pre-mount and just before break mount
+around line 243, insert:
 
 ```script
 
-  mkdir /home || true
-  chmod 0755 /home || true
-  ROOT=/home
-
-  # change to:
+  # Fix init for our ramdisk
   ROOT=
+  chmod 0755 /home || true
   mount /dev/vda /home
+  mkdir /home/certifier || true
+  /usr/bin/bash
+  echo "Starting systemd"
   exec /lib/systemd/systemd
+  echo "Systemd complete (shouldn't happen)"
 
 ```
 
-  This does PROC 1 initialization and it should never return.
-  During boot none of the rest of the init file matters so you can comment it out.
+This does PROC 1 initialization and it should never return.
+During boot none of the rest of the init file matters so you can comment it out.
+The "/usr/bin/bash" line is for debugging, you can comment it out or just exit from it
+when it runs.
 
 
 ### Step 10 - Disable logins and services in the final VM
