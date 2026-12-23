@@ -716,12 +716,13 @@ To boot with the vmlinuz and initrd.img you build:
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "root=/dev/vda1 console=ttyS0 init=/usr/bin/bash" \
+    -append "root=tmpfs console=ttyS0 init=/usr/bin/sh" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
     -nographic
 
     # add init=/usr/bin/sh for debug
-    #-append "root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
+    #-append "root=/dev/vda1 console=ttyS0 init=/usr/bin/bash" \
+    # -append "root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
 
 ```
 
