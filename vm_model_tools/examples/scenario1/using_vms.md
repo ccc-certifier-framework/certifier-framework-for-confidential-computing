@@ -672,11 +672,6 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
     find . -print0 | cpio --null -o -H newc | gzip -c > ../new_initrd.img
   popd
 
-  # old version: find . -print0 | cpio --null -o -H newc | gzip -c > $VMINITRAM_DIR/new_initrd.img
-  # find . | cpio -o -H newc | gzip -9 > ../initrd.img
-  # find . | cpio --quiet --dereference -o -H newc | lzma -7 > ../cusotm.initrd.lz
-  # find . | cpio -o -H newc | xz --check=crc32 > ../initrd.img
-
 ```
 
 
@@ -712,13 +707,11 @@ To boot with the vmlinuz and initrd.img you build:
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "root=tmpfs console=ttyS0 init=/usr/bin/sh" \
+    -append "root=tmpfs console=ttyS0 init=/usr/bin/bash" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
     -nographic
 
-    # add init=/usr/bin/sh for debug
-    #-append "root=/dev/vda1 console=ttyS0 init=/usr/bin/bash" \
-    # -append "root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
+    # add init=/usr/bin/bash for debug
 
 ```
 
