@@ -16,6 +16,8 @@ chmod 0755 /home/certifier/cf_data || true
 wait 1
 
 # First, just hello world.  Later, call the certifier test programs.
-startup_program.exe
+startup_program.exe > /home/certifier/test_script
+date >> /home/certifier/test_script
+echo "" >> /home/certifier/test_script
 exit 0
 /scripts/run-application.sh

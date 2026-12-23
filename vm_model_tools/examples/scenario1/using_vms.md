@@ -521,7 +521,8 @@ First, make one more staged file on the VHD:
 
 ```
 
-Now move the files from the VHD to the initrd:
+Now move the files from the VHD to the initrd, we have to tar on VHD first to
+preserve symbolic links.
 
 ```script
 
@@ -546,14 +547,13 @@ Fix systemd files on the local machine.
     mv ./startup-service.service ./startup-service.service.old
     ln -s ../startup-service.service ./startup-service.service
   popd
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/multi-user.target.wants
-    mv ./dbus.service ./dbus.service.old
-    ln -s ../dbus.service ./dbus.service
-    mv ./systemd-logind.service ./systemd-logind.service.old
-    ln -s ../systemd-logind.service ./systemd-logind.service
-  popd
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
+    mv default.target default.target.old
+    ln -s ./multi-user.target ./default.target
+  popd
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
     mv default.target default.target.old
     ln -s ./multi-user.target ./default.target
   popd
