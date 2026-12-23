@@ -328,7 +328,7 @@ Make run-application.sh which is called from startup in the VM.  We do that
 with a shell script create-run-application.sh.  Be sure to edit
 create-run-application.sh before you run it to change relevant variables.
 
-TODO: We should reduce the final initrd filesystem size by removing unnecessary files.
+TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
 
 First, create the "run-application.sh" file that is called from the startup script
 from systemd.
@@ -402,16 +402,22 @@ Copy startup scripts and programs.
 
 ```
 
-Copy startup service descriptor for systemd to the staging area FS.
+Fix systemd files.
 
 ```script
 
-  scp $HOST_EXAMPLE_DIR/startup-service.service root@192.168.122.50:/usr/lib/systemd/system
-
-  # On the VHD  (Might not be needed)
-  ln -s /usr/lib/systemd/system/startup-service.service  /etc/systemd/system/sysinit.target.wants/startup-service.service
-
-  Fix startup-script.sh
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
+    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
+    mv ./startup-service.service ./startup-service.service.old
+    ln -s ../startup-service.service ./startup-service.service
+  popd
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/multi-user.target.wants
+    mv ./dbus.service ./dbus.service.old
+    ln -s ../dbus.service ./dbus.service
+    mv ./systemd-logind.service ./systemd-logind.service.old
+    ln -s ../systemd-logind.service ./systemd-logind.service
+  popd
+  # sshd service?
 
 ```
 
@@ -457,7 +463,6 @@ Copy the staged files to their final destination on the VM.
   cp $VM_APP_DIR/libs/libuuid.so.1 /usr/lib/x86_64-linux-gnu
 
 ```
-
 
 ### Step 6 - Unpack initrd on Host system
 
@@ -535,7 +540,7 @@ First, make one more staged file on the VHD:
 
 ```
 
-Now move the staged files from the VHD to the initrd:
+Now move the files from the VHD to the initrd:
 
 ```script
 
@@ -551,16 +556,51 @@ Now move the staged files from the VHD to the initrd:
 
 ```
 
+Fix systemd files on the local machine.
+
+```script
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
+    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
+    mv ./startup-service.service ./startup-service.service.old
+    ln -s ../startup-service.service ./startup-service.service
+  popd
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/multi-user.target.wants
+    mv ./dbus.service ./dbus.service.old
+    ln -s ../dbus.service ./dbus.service
+    mv ./systemd-logind.service ./systemd-logind.service.old
+    ln -s ../systemd-logind.service ./systemd-logind.service
+  popd
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
+    mv default.target default.target.old
+    ln -s ./multi-user.target ./default.target
+  popd
+
+```
+
 Change file permissions, if needed:
 
 ```script
 
   chmod +x $VM_INITRAM_CUSTOM_FOLDER/usr/bin/startup_program.exe
+  chmod +x $VM_INITRAM_CUSTOM_FOLDER/scripts/startup-script.sh
+  chmod +x $VM_INITRAM_CUSTOM_FOLDER/scripts/run-application.sh
 
 ```
 
-Make sure /usr/lib/systemd/system/default.target is linked to multi-user.target
+Fix fstab and journald for systemd:
 
+```script
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc
+    cp $HOST_EXAMPLE_DIR/fstab fstab
+  popd
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd
+    cp $HOST_EXAMPLE_DIR/journald.conf journald.conf
+  popd
+
+```
 
 
 ### Step 8 - Make a new virtual file system
@@ -626,32 +666,6 @@ Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just before the premount
 
 ```
 
-Declare default.target, and edit fstab so systemd doesn't try to remount:
-
-```script
-
-  pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
-    mv default.target default.target.old  || true
-    ln -s ./multi-user.target ./default.target
-  popd
-
-  Remove or comment out everything in /etc/fstab.
-
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
-    mv ./startup-service.service $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
-    ln -s ../startup-service.service ./startup-service.service
-    chmod +x $VM_INITRAM_CUSTOM_FOLDER/scripts/startup-script.sh
-  popd
-
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd
-    In journald.conf 
-      Storage=volatile
-      RuntimeMaxUse=64M
-  popd
-
-
-```
-
   This does PROC 1 initialization and it should never return.
   During boot none of the rest of the init file matters so you can comment it out.
 
@@ -663,7 +677,6 @@ Later.
 
 ### Step 11 - Repack initrd
 
-mv ~/src/github.com/certifier-framework-for-confidential-computing/vm_model_tools/examples/scenario1/tmp/custom_init/etc/systemd/system/sysinit.target.wants/startup-service.service $VM_CUSTOM_FOLDTOM_FOLDER/etc/systemd/system
 Recompress initrd.img.  On the host:
 
 You may need to inject special drivers for your VM.  Make sure
