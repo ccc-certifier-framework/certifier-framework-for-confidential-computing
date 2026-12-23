@@ -643,6 +643,12 @@ Declare default.target, and edit fstab so systemd doesn't try to remount:
     chmod +x $VM_INITRAM_CUSTOM_FOLDER/scripts/startup-script.sh
   popd
 
+  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd
+    In journald.conf 
+      Storage=volatile
+      RuntimeMaxUse=64M
+  popd
+
 
 ```
 
@@ -707,14 +713,15 @@ To boot with the vmlinuz and initrd.img you build:
   export WRITEABLE_FS=certifier_writable_disk.img
 
   qemu-system-x86_64 \
-    -enable-kvm -m 4G -smp 2 \
+    -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "root=/dev/vda1 console=ttyS0" \
+    -append "root=/dev/vda1 console=ttyS0 init=/usr/bin/bash" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
     -nographic
 
     # add init=/usr/bin/sh for debug
+    #-append "root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
 
 ```
 
@@ -727,16 +734,16 @@ in virt-manager:
 
 ```script
 
+  apt install virt-viewer
+
   virt-install \
     --name jlm-new-vm \
     --ram 4096 \
     --vcpus 2 \
     --osinfo=debiantrixie \
-    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0 root=/dev/vda1"
-    # mount /dev/vda /home
+    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
+    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import
 
-    #--disk=$HOST_EXAMPLE_DIR/certifier_writable_disk.img --import\
-    #--disk path=$HOST_EXAMPLE_DIR/certifier_writable_disk.img,size=20 \
 ```
 
 You can also use libvirt; in a libvirt VM definition (virsh edit my-vm), place
