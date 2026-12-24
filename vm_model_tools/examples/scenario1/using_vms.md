@@ -686,6 +686,10 @@ around line 243, insert:
   exec /lib/systemd/systemd
   echo "Systemd complete (shouldn't happen)"
 
+  You can use the following to resize the ramdisk
+  # mount -o remount,size=8G /
+  # mount -o remount,size=8G /run
+
 ```
 
 This does PROC 1 initialization and it should never return.
@@ -724,8 +728,9 @@ pushd $VM_INITRAM_DIR
   cd ..
   mkdir $VM_IMAGES|| true
 
+  # -6.12.118+deb13-amd
   cp $VM_INITRAM_DIR/new_initrd.img $VM_IMAGES/initrd.img
-  cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES
+  cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES/vmlinuz
 popd
 
 ```
@@ -745,13 +750,27 @@ To boot with the vmlinuz and initrd.img you build:
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "root=tmpfs console=ttyS0 init=/usr/bin/bash" \
+    -append "console=ttyS0 rdinit=/init" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
-    -nographic
+    -vga virtio -display gtk
 
     # add init=/usr/bin/bash for debug
+    # -name jlm-new-vm -enable-kvm -m 4G -smp 1 \
+    # add init=/usr/bin/bash for debug
+    # -append "root=tmpfs console=ttyS0 init=/usr/bin/bash" \
+    # -serial mon:stdio
+    # -nographic -display gtk terminal=ttyS0
+    # -vga virtio -display gtk -serial mon:stdio
+    # -nographic -vga virtio -display gtk -serial mon:stdio
+    # -append "root=tmpfs console=ttyS0,115200 init=/usr/bin/bash" \
+    # -d guest_errors,unimp,cpu_reset -D /tmp/qemu-debug.log -chardev stdio,id=ser0,signal=off -serial chardev:ser0 -monitor telnet:127.0.0.1:4444,server,nowait
 
 ```
+
+A FAILED to start D-Bus System Message Bus error inside a QEMU guest almost
+always comes down to a missing or misconfigured machine-ID, /run tmpfs mount
+issue, stale PID/socket file, or a direct-boot initrd/kernel mismatch
+(especially if you just switched from normal boot to -kernel/-initrd).
 
 You can direct boot from virt-manager. To configure a direct kernel boot
 in virt-manager:
@@ -765,12 +784,14 @@ in virt-manager:
   apt install virt-viewer
 
   virt-install \
-    --name jlm-new-vm \
-    --ram 4096 \
+    --name jlm-direct-boot-vm \
+    --memory 2048 \
     --vcpus 2 \
     --osinfo=debiantrixie \
-    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
-    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import
+    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import \
+    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0" \
+    --graphics none \
+    --console pty,target_type=serial
 
 ```
 
