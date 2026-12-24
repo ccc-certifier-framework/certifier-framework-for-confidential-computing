@@ -582,6 +582,12 @@ Fix files and links on the local machine.
   popd
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
+    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
+    pushd sysinit.target.wants
+      mv ./startup-service.service ./startup-service.service.old  || true
+      ln -s ../startup-service.service ./startup-service.service
+    popd
+
     rm default.target
     ln -s ./multi-user.target ./default.target
   popd
@@ -608,6 +614,12 @@ Fix fstab and journald for systemd:
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd
     cp $HOST_EXAMPLE_DIR/journald.conf journald.conf
+  popd
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system/multi-user.target.wants
+    rm ./dbus.service
+    rm ./systemd-logind.service
+    # e2scrub_reap.service
   popd
 
 ```
@@ -665,6 +677,7 @@ around line 243, insert:
 
   # Fix init for our ramdisk
   ROOT=
+  mkdir /home || true
   chmod 0755 /home || true
   mount /dev/vda /home
   mkdir /home/certifier || true
