@@ -523,6 +523,7 @@ On VHD:
     tar cvf usr_bin.tar usr/bin
     tar cvf usr_lib.tar usr/lib
     tar cvf var.tar var
+    tar cvf usr_sbin.tar usr/sbin
   popd
 
 ```
@@ -534,6 +535,7 @@ On VHD:
   scp root@192.168.122.50:/usr_bin.tar $VM_INITRAM_CUSTOM_FOLDER
   scp root@192.168.122.50:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
   scp root@192.168.122.50:/var.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
 
   # Don't copy /home
 ```
