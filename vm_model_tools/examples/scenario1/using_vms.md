@@ -672,6 +672,14 @@ root file system in the target VM.  init mounts a  writable filesystem is at /ro
 The command line to start the VM thinks this is the final disk based filesystem
 but it isn't.
 
+Top level directories should be owned by root.
+
+```script
+# chown -h root:root /var /etc /run /usr /sbin /usr/bin /usr/lib /usr/lib64 /usr/sbin
+# cd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
+# ln -s ./graphical.target ./default.target
+```
+
 Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just after pre-mount and just before break mount
 around line 243, insert:
 
@@ -752,14 +760,14 @@ To boot with the vmlinuz and initrd.img you build:
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "console=ttyS0 rdinit=/init" \
+    -append "console=ttyS0 systemd.ssh_auto=no apparmor=0" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
     -vga virtio -display gtk
 
     # add init=/usr/bin/bash for debug
     # -name jlm-new-vm -enable-kvm -m 4G -smp 1 \
     # add init=/usr/bin/bash for debug
-    # -append "root=tmpfs console=ttyS0 init=/usr/bin/bash" \
+    # -append "rdinit=/init root=tmpfs console=ttyS0 init=/usr/bin/bash" \
     # -serial mon:stdio
     # -nographic -display gtk terminal=ttyS0
     # -vga virtio -display gtk -serial mon:stdio
