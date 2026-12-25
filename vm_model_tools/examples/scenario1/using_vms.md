@@ -765,15 +765,7 @@ To boot with the vmlinuz and initrd.img you build:
     -vga virtio -display gtk
 
     # add init=/usr/bin/bash for debug
-    # -name jlm-new-vm -enable-kvm -m 4G -smp 1 \
-    # add init=/usr/bin/bash for debug
     # -append "rdinit=/init root=tmpfs console=ttyS0 init=/usr/bin/bash" \
-    # -serial mon:stdio
-    # -nographic -display gtk terminal=ttyS0
-    # -vga virtio -display gtk -serial mon:stdio
-    # -nographic -vga virtio -display gtk -serial mon:stdio
-    # -append "root=tmpfs console=ttyS0,115200 init=/usr/bin/bash" \
-    # -d guest_errors,unimp,cpu_reset -D /tmp/qemu-debug.log -chardev stdio,id=ser0,signal=off -serial chardev:ser0 -monitor telnet:127.0.0.1:4444,server,nowait
 
 ```
 
@@ -799,9 +791,7 @@ in virt-manager:
     --vcpus 2 \
     --osinfo=debiantrixie \
     --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import \
-    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0" \
-    --graphics none \
-    --console pty,target_type=serial
+    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0"
 
 ```
 
