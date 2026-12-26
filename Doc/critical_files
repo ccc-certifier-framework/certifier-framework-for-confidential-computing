@@ -1,12 +1,9 @@
 Certifier API
    4240   10992  124385 cc_helpers.cc
      39     190    1203 cc_useful.cc
-    105     331    3339 certificate_tests.cc
      93     420    4437 certifier_algorithms.cc
    1372    3579   41697 certifier.cc
    3897   10438  136253 certifier_proofs.cc
-    258     529    8270 certifier_tests.cc
-    384     930   10623 store_tests.cc
    4423   11944  134150 support.cc
      61     200    1788 application_enclave.h
      80     260    3036 cc_helpers.h
@@ -18,20 +15,18 @@ Certifier API
      55     233    1629 nvidia.h
      77     226    2428 simulated_enclave.h
     249     713    9193 support.h
+15703 Lines of code
 
 
 App service
   1215   3177  34708 app_service.cc
-   109    844   5603 policy_key.cc
-    76    192   2159 send_request.cc
-   138    403   3734 test_user.cc
- 22520  54075 832073 total
 
 Gramine
   173   466  4909 gramine_api.cc
   743  1969 21660 gramine_api_impl.cc
   112   370  3713 gramine_api.h
    76   351  3585 gramine_verify_dcap.h
+1106 LOC
 
 Simulated enclave
   399  1068 12550 simulated_enclave.cc
@@ -47,12 +42,12 @@ Sev Enclave
   114   310  2395 sev_report.h
    73   170  1979 sev_support.h
    37   187  1607 sev_vcek_ext.h
+2415 LOC
 
 TPM enclaves
     364    1328    7686 convert.cc
     457    1297   12164 openssl_help.cc
    5085   12744  175235 tpm2_lib.cc
-   1028    2421   38845 tpm2.pb.cc
     104     297    2686 tpm2_set_pcrs.cc
    3564    8676  109537 tpm2_support.cc
      44     190    1513 convert.h
@@ -60,19 +55,22 @@ TPM enclaves
    2073    6886   86638 tpm12.h
    1814    5596   63070 tpm20.h
     443    1084   20520 tpm2_lib.h
-   1298    3563   50889 tpm2.pb.h
     248     708   11678 tpm2_support.h
      24     152     979 tpm2_types.h
+14302
+
+
+Total C++ code and declarations: 48K LOC
 
 Simpleserver
  1230  3798 35824 simpleserver.go
-
 Simpleserver libraries
    338    888   9782 certlib_activate.go
    440   1333  12220 certlib_policy.go
    103    341   3287 certlib_primitives.go
   4894  15352 158226 certlib_proofs.go
   2290   6884  56595 certlib_support.go
+9295
 
 Protobufs
   418  1530 14038 certifier.proto
