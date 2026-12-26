@@ -50,6 +50,10 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export HOST_LIB=/usr/lib/x86_64-linux-gnu
   export VM_APP_DIR=/home/certifier
+  export WRITEABLE_FS=certifier_writable_disk.img
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export DOMAIN_NAME=dom0
+  export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
 
 ```
 All these, except for $VM_APP_DIR, refer to files on the Host system.
@@ -214,8 +218,9 @@ Host system:
 
 ```script
 
-  cd  $HOST_EXAMPLE_DIR
-  g++ -o startup_program.exe startup_program.cc
+  pushd $HOST_EXAMPLE_DIR
+    g++ -o startup_program.exe startup_program.cc
+  popd
 
 ```
 
@@ -291,23 +296,26 @@ Now download the snpguest tool:
 
 #### Set up staging directories and install some software on the VHD
 
-Set up some directories on the VM for future use:
+Set up some directories on the VHD for future use:
 
 ```script
 
   export VM_APP_DIR=/home/certifier
-  mkdir $VM_APP_DIR/bin
+  mkdir $VM_APP_DIR || true
+  mkdir $VM_APP_DIR/bin || true
   chown certifier $VM_APP_DIR/bin
-  mkdir $VM_APP_DIR/app
+  mkdir $VM_APP_DIR/app || true
   chown certifier $VM_APP_DIR/app
-  mkdir $VM_APP_DIR/scripts
+  mkdir $VM_APP_DIR/scripts || true
   chown certifier $VM_APP_DIR/scripts
-  mkdir $VM_APP_DIR/libs
+  mkdir $VM_APP_DIR/libs || true
   chown certifier $VM_APP_DIR/libs
+  mkdir $VM_APP_DIR/cf_data || true
+  chown certifier $VM_APP_DIR/cf_data
 
 ```
 
-Install openssh programs on the guest VM for file transfer, we assume these are
+Install openssh programs on the guest VHD VM for file transfer, we assume these are
 already installed on the Host system:
 
 ```script
@@ -335,7 +343,9 @@ from systemd.
 
 ```script
 
-  ./create-run-application.sh
+  pushd $HOST_EXAMPLE_DIR
+    ./create-run-application.sh
+  popd
 
 ```
 
@@ -353,26 +363,16 @@ automatically.
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
 
-  # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
-
   scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
 
+  # snpguest will be used to retrieve ARK, ASK and VCEK certs.
+  # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
 
   # Add your own additional binaries
-
-```
-
-Copy snpguest to the VHD.  It will be used to retrieve ARK, ASK and VCEK certs.
-
-```script
-
-  # Consider: using snphost and copy the certs instead?
-  scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
-  chmod +x /usr/bin/*
 
 ```
 
@@ -380,27 +380,25 @@ Copy policy cert:
 
 ```script
 
-  # Copy the policy cert to the VHD staging area.  You may have to change the
-  # name.
+  # Copy the policy cert and domain name to the VHD staging area.
+  # You may have to change the name.
 
-  export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:/etc/$POLICY_CERT_FILE_NAME
-  chmod 0644 /etc/$POLICY_CERT_FILE_NAME
+  pushd $VM_INITRAM_DIR
+    scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
+    echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
+    scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR
+  popd
 
 ```
 
-Copy startup scripts and programs.
+Copy the scripts to the staging area:
 
 ```script
 
-  # Copy start-script.sh which will be called from systemd. Also, copy
-  # some other scripts and helpers.  All to the VHD stageing area.
+  scp $HOST_EXAMPLE_DIR/run-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-script.sh  root@192.168.122.50:$VM_APP_DIR/scripts
 
-  chmod +x $HOST_EXAMPLE_DIR/startup-script.sh $HOST_EXAMPLE_DIR/run-application.sh
-  scp $HOST_EXAMPLE_DIR/startup-script.sh root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/run-application.sh root@192.168.122.50:$VM_APP_DIR/scripts
-
-```
+``
 
 Now we'll stage libraries.  If you added binaries, remember to run ldd or readelf
 on the binaries and add any additional libraries you need.
@@ -431,7 +429,6 @@ Copy the staged files to their final destination on the VM.
   # On the VM
   export VM_APP_DIR=/home/certifier
 
-  mkdir /scripts || true
   # scripts
   cp $VM_APP_DIR/scripts/* /scripts
 
@@ -486,6 +483,7 @@ Now extract the archive:
 
 ```script
 
+  mkdir $VM_INITRAM_CUSTOM_FOLDER || true
   pushd $VM_INITRAM_CUSTOM_FOLDER
     unmkinitramfs -v ../initrd.img .
     ls -l .
@@ -511,50 +509,88 @@ You should see something like this:
 
 ### Step 7 - Copy the needed files from the intermediate VHD staging areas to the target initrd
 
-First, make one more staged file on the VHD:
-
-```script
-
-  export DOMAIN_NAME=dom0
-  echo $DOMAIN_NAME >> $VM_INITRAM_DIR/domain_name
-  scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:/etc
-
-```
 
 Now move the files from the VHD to the initrd, we have to tar on VHD first to
 preserve symbolic links.
 
+On VHD:
+
 ```script
 
-  scp -r root@192.168.122.50:/scripts $VM_INITRAM_CUSTOM_FOLDER
-  scp -r root@192.168.122.50:/usr/bin $VM_INITRAM_CUSTOM_FOLDER/usr
-  scp -r root@192.168.122.50:/etc $VM_INITRAM_CUSTOM_FOLDER
-  scp -r root@192.168.122.50:/usr/lib $VM_INITRAM_CUSTOM_FOLDER/usr
-
-  # Need this?
-  scp -r  root@192.168.122.50:/var $VM_INITRAM_CUSTOM_FOLDER
-
-  # Don't copy /home
+  pushd /
+    tar cvf scripts.tar scripts
+    tar cvf etc.tar etc
+    tar cvf usr_bin.tar usr/bin
+    tar cvf usr_lib.tar usr/lib
+    tar cvf var.tar var
+    tar cvf usr_sbin.tar usr/sbin
+  popd
 
 ```
 
-Fix systemd files on the local machine.
+```script
+
+  scp root@192.168.122.50:/scripts.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/etc.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/usr_bin.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/var.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@192.168.122.50:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
+
+  # Don't copy /home
+```
+
+Remove them from the VHD:
+
+```scripts
+  pushd /
+    rm ./*.tar
+  popd
+```
+
+
+Untar moved files and remove tars:
 
 ```script
 
-  pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system/sysinit.target.wants
-    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
-    mv ./startup-service.service ./startup-service.service.old
-    ln -s ../startup-service.service ./startup-service.service
+  pushd $VM_INITRAM_CUSTOM_FOLDER
+    tar xvf scripts.tar
+    tar xvf usr_bin.tar
+    tar xvf usr_lib.tar
+    tar xvf var.tar
+
+    rm scripts.tar
+    rm usr_bin.tar
+    rm usr_lib.tar
+    rm var.tar
   popd
 
+```
+
+Fix files and links on the local machine.
+
+```script
+
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd/system
-    mv default.target default.target.old
+    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
+    pushd sysinit.target.wants
+      mv ./startup-service.service ./startup-service.service.old  || true
+      ln -s ../startup-service.service ./startup-service.service
+    popd
+
+    rm default.target
     ln -s ./multi-user.target ./default.target
+
   popd
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
-    mv default.target default.target.old
+    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
+    pushd sysinit.target.wants
+      mv ./startup-service.service ./startup-service.service.old  || true
+      ln -s ../startup-service.service ./startup-service.service
+    popd
+
+    rm default.target
     ln -s ./multi-user.target ./default.target
   popd
 
@@ -577,8 +613,15 @@ Fix fstab and journald for systemd:
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc
     cp $HOST_EXAMPLE_DIR/fstab fstab
   popd
+
   pushd $VM_INITRAM_CUSTOM_FOLDER/etc/systemd
     cp $HOST_EXAMPLE_DIR/journald.conf journald.conf
+  popd
+
+  pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system/multi-user.target.wants
+    rm ./dbus.service
+    rm ./systemd-logind.service
+    # e2scrub_reap.service
   popd
 
 ```
@@ -594,7 +637,6 @@ by certifier applications.
   # New VHD is in $HOST_EXAMPLE_DIR/vm_images, it will be an image file.
 
   mkdir $VM_IMAGES || true
-  export WRITEABLE_FS=certifier_writable_disk.img
 
   # Create and format it
   qemu-img create -f raw $VM_IMAGES/$WRITEABLE_FS 5G
@@ -630,6 +672,14 @@ root file system in the target VM.  init mounts a  writable filesystem is at /ro
 The command line to start the VM thinks this is the final disk based filesystem
 but it isn't.
 
+Top level directories should be owned by root.
+
+```script
+# chown -h root:root /var /etc /run /usr /sbin /usr/bin /usr/lib /usr/lib64 /usr/sbin
+# cd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
+# ln -s ./graphical.target ./default.target
+```
+
 Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just after pre-mount and just before break mount
 around line 243, insert:
 
@@ -637,6 +687,7 @@ around line 243, insert:
 
   # Fix init for our ramdisk
   ROOT=
+  mkdir /home || true
   chmod 0755 /home || true
   mount /dev/vda /home
   mkdir /home/certifier || true
@@ -644,6 +695,10 @@ around line 243, insert:
   echo "Starting systemd"
   exec /lib/systemd/systemd
   echo "Systemd complete (shouldn't happen)"
+
+  You can use the following to resize the ramdisk
+  # mount -o remount,size=8G /
+  # mount -o remount,size=8G /run
 
 ```
 
@@ -683,8 +738,9 @@ pushd $VM_INITRAM_DIR
   cd ..
   mkdir $VM_IMAGES|| true
 
+  # -6.12.118+deb13-amd
   cp $VM_INITRAM_DIR/new_initrd.img $VM_IMAGES/initrd.img
-  cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES
+  cp $VM_INITRAM_DIR/vmlinuz  $VM_IMAGES/vmlinuz
 popd
 
 ```
@@ -700,20 +756,23 @@ To boot with the vmlinuz and initrd.img you build:
 
 ```script
 
-  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
-  export WRITEABLE_FS=certifier_writable_disk.img
-
   qemu-system-x86_64 \
     -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
     -kernel $VM_IMAGES/vmlinuz \
     -initrd $VM_IMAGES/initrd.img \
-    -append "root=tmpfs console=ttyS0 init=/usr/bin/bash" \
+    -append "console=ttyS0 systemd.ssh_auto=no apparmor=0" \
     -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
-    -nographic
+    -vga virtio -display gtk
 
     # add init=/usr/bin/bash for debug
+    # -append "rdinit=/init root=tmpfs console=ttyS0 init=/usr/bin/bash" \
 
 ```
+
+A FAILED to start D-Bus System Message Bus error inside a QEMU guest almost
+always comes down to a missing or misconfigured machine-ID, /run tmpfs mount
+issue, stale PID/socket file, or a direct-boot initrd/kernel mismatch
+(especially if you just switched from normal boot to -kernel/-initrd).
 
 You can direct boot from virt-manager. To configure a direct kernel boot
 in virt-manager:
@@ -727,12 +786,12 @@ in virt-manager:
   apt install virt-viewer
 
   virt-install \
-    --name jlm-new-vm \
-    --ram 4096 \
+    --name jlm-direct-boot-vm \
+    --memory 2048 \
     --vcpus 2 \
     --osinfo=debiantrixie \
-    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="root=/dev/vda1 console=ttyS0 init=/usr/bin/sh" \
-    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import
+    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import \
+    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0"
 
 ```
 
