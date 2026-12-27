@@ -83,6 +83,9 @@ fi
 #       TCB_VER                           -tcb            TCB version for sev
 #       REMOTE_VM                         -remote-vm      Remote VM test
 
+#       ENABLE_DEBUG_LOG                  -enable-log     Enable debug log
+#       DEBUG_LOG_NAME                    -log-name       Debug log name
+
 
 function print-options() {
 
@@ -148,6 +151,8 @@ function print-options() {
         echo "MIGRATE_VAL                       -migrate        migrate sev property"
         echo "SMT_VAL                           -smt            smt sev property"
         echo "REMOTE_VM                         -remote-vm      run remote VM test"
+        echo "ENABLE_DEBUG_LOG                  -enable-log     Enable debug log"
+        echo "DEBUG_LOG_NAME                    -log-name       Debug log name"
         echo "-----------------------------------------------------------------"
         echo ""
 }
@@ -213,6 +218,8 @@ TCB_VER=0x03000000000008115
 MIGRATE_VAL="no"
 SMT_VAL="no"
 REMOTE_VM=0
+ENABLE_DEBUG_LOG=0
+DEBUG_LOG_NAME="app-debug.log"
 
 
 function print-variables() {
@@ -289,8 +296,10 @@ function print-variables() {
         echo "MIGRATE_VAL                            $MIGRATE_VAL"
         echo "SMT_VAL                                $SMT_VAL"
         echo ""
-        echo "REMOTE_VM                               $REMOTE_VM"
+        echo "REMOTE_VM                              $REMOTE_VM"
         echo ""
+        echo "ENABLE_DEBUG_LOG                       $ENABLE_DEBUG_LOG"
+        echo "DEBUG_LOG_NAME                         $DEBUG_LOG_NAME"
 }
 
 
@@ -475,6 +484,12 @@ function process-args() {
             fi
             if [[ ${array[i]} = "-remote-vm" ]]; then
                     REMOTE_VM="${array[i+1]}"
+            fi
+            if [[ ${array[i]} = "-enable-log" ]]; then
+                    ENABLE_DEBUG_LOG="${array[i+1]}"
+            fi
+            if [[ ${array[i]} = "-log-name" ]]; then
+                    DEBUG_LOG_NAME="${array[i+1]}"
             fi
         done
 

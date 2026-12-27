@@ -332,24 +332,10 @@ already installed on the Host system:
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-Make run-application.sh which is called from startup in the VM.  We do that
-with a shell script create-run-application.sh.  Be sure to edit
-create-run-application.sh before you run it to change relevant variables.
-
+run-application.sh is called from startup in the VM.
 TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
 
-First, create the "run-application.sh" file that is called from the startup script
-from systemd.
-
-```script
-
-  pushd $HOST_EXAMPLE_DIR
-    ./create-run-application.sh
-  popd
-
-```
-
-Now, copy the files.   Note that in the scripts to build the VM, this all happens
+Copy the files.   Note that in the scripts to build the VM, this all happens
 automatically.
 
 ```script
