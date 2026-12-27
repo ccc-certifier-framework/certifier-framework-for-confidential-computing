@@ -382,6 +382,7 @@ Copy the scripts to the staging area:
 ```script
 
   scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/certify-deployed-machine..sh  root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-script.sh  root@192.168.122.50:$VM_APP_DIR/scripts
@@ -427,6 +428,10 @@ Copy the staged files to their final destination on the VM.
   cp $VM_APP_DIR/libs/libprotobuf.so.32 /usr/lib/x86_64-linux-gnu
   cp $VM_APP_DIR/libs/libgflags.so.2.2 /usr/lib/x86_64-linux-gnu
   cp $VM_APP_DIR/libs/libuuid.so.1 /usr/lib/x86_64-linux-gnu
+
+  # policy cert
+  cp $VM_APP_DIR/$POLICY_CERT_FILE_NAME /etc
+
 
 ```
 
