@@ -1,5 +1,6 @@
 # Using SEV VM's with the Certifier
 
+
 Here we describe building a measure VM for use as an SEV environment
 for a protected vm using the Certifier.
 
@@ -745,34 +746,8 @@ Now, follow the instructions in instructions.md for the test.
 
 ### Start the constructed VM
 
-To boot with the vmlinuz and initrd.img you build:
 
-```script
-
-  qemu-system-x86_64 \
-    -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
-    -kernel $VM_IMAGES/vmlinuz \
-    -initrd $VM_IMAGES/initrd.img \
-    -append "console=ttyS0 systemd.ssh_auto=no apparmor=0" \
-    -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
-    -vga virtio -display gtk
-
-    # add init=/usr/bin/bash for debug
-    # -append "rdinit=/init root=tmpfs console=ttyS0 init=/usr/bin/bash" \
-
-```
-
-A FAILED to start D-Bus System Message Bus error inside a QEMU guest almost
-always comes down to a missing or misconfigured machine-ID, /run tmpfs mount
-issue, stale PID/socket file, or a direct-boot initrd/kernel mismatch
-(especially if you just switched from normal boot to -kernel/-initrd).
-
-You can direct boot from virt-manager. To configure a direct kernel boot
-in virt-manager:
-
-  1. Create the VM in virt-manager with your CPU, RAM, disk, and network settings.
-  2. Open the VM's Details (i icon) -> Overview -> XML tab (or edit via virsh edit <vm-name>).
-  3. Inside <os>, add <kernel>, <initrd>, and optional <cmdline> elements with full host paths:
+To build a boot image under KVM with the vmlinuz and initrd.img you built:
 
 ```script
 
@@ -788,18 +763,7 @@ in virt-manager:
 
 ```
 
-You can also use libvirt; in a libvirt VM definition (virsh edit my-vm), place
-<kernel>, <initrd>, and <cmdline> inside <os>:
-
-```script
-xml
-<os>
-  <type arch="x86_64" machine="q35">hvm</type>
-  <kernel>/path/to/vmlinuz</kernel>
-  <initrd>/path/to/initrd.img</initrd>
-  <cmdline>root=/dev/vda1 console=ttyS0</cmdline>
-</os>
-```
+Now you can start it under kvm using, for example, virt-manager.
 
 For Sev (TODO), you may have to add:
 
@@ -813,7 +777,6 @@ For Sev (TODO), you may have to add:
   # -device virtio-scsi-pci,id=scsi0,iommu_platform=on \
 
 ```
-
 
 ## Step by step instructions if you use cloud-init
 
@@ -1092,3 +1055,36 @@ Layer 2 switch on the host, and when a VM starts, its virtual network interface
     Once attached to the bridge, the guest VM sends traffic directly onto the
        bridged network segment and typically receives an IP address from the
        local router's DHCP server (or uses a static IP on that subnet).
+
+# Appendix 3 - qemu
+
+To direct boot with the vmlinuz and initrd.img you build:
+
+```script
+
+  qemu-system-x86_64 \
+    -name jlm-new-vm -enable-kvm -m 4G -smp 2 \
+    -kernel $VM_IMAGES/vmlinuz \
+    -initrd $VM_IMAGES/initrd.img \
+    -append "console=ttyS0 systemd.ssh_auto=no apparmor=0" \
+    -drive file=$VM_IMAGES/$WRITEABLE_FS,format=raw,if=virtio \
+    -vga virtio -display gtk
+
+    # add init=/usr/bin/bash for debug
+    # -append "rdinit=/init root=tmpfs console=ttyS0 init=/usr/bin/bash" \
+
+```
+
+A FAILED to start D-Bus System Message Bus error inside a QEMU guest almost
+always comes down to a missing or misconfigured machine-ID, /run tmpfs mount
+issue, stale PID/socket file, or a direct-boot initrd/kernel mismatch
+(especially if you just switched from normal boot to -kernel/-initrd).
+
+You can direct boot from virt-manager. To configure a direct kernel boot
+in virt-manager:
+
+  1. Create the VM in virt-manager with your CPU, RAM, disk, and network settings.
+  2. Open the VM's Details (i icon) -> Overview -> XML tab (or edit via virsh edit <vm-name>).
+  3. Inside <os>, add <kernel>, <initrd>, and optional <cmdline> elements with full host paths:
+
+You can also use libvirt.

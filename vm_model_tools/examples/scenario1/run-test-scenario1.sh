@@ -223,6 +223,8 @@ if [[ $REMOTE_VM -eq 0 ]]; then
   echo ""
   echo "cleanup.sh"
   ./cleanup.sh $ALLARGS				# working
+else
+  echo "Start the VM you built under KVM to complete the test"
 fi
 
 echo ""
