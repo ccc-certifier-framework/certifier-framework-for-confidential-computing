@@ -74,3 +74,11 @@ Simpleserver libraries
 
 Protobufs
   418  1530 14038 certifier.proto
+
+vm_model_tools/src
+    915    2440   28631 cf_key_client.cc
+    771    2001   24362 cf_key_server.cc
+    623    1632   18876 cf_support.cc
+   1607    4105   49988 cf_utility.cc
+    349     982   10989 first_pass.cc
+4265
