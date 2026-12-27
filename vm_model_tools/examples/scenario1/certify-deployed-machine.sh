@@ -22,6 +22,82 @@ source ./arg-processing.inc
 
 # ------------------------------------------------------------------------------
 
+
+if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
+
+echo "" >> $DEBUG_LOG_NAME
+echo "certify-deployed-machine.sh" >> $DEBUG_LOG_NAME
+echo "Processing arguments" >> $DEBUG_LOG_NAME
+process-args
+echo "Arguments processed" >> $DEBUG_LOG_NAME
+echo " " >> $DEBUG_LOG_NAME
+echo "Running to certify deployed machine" >> $DEBUG_LOG_NAME
+echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+        --cf_utility_help=false \
+        --init_trust=true \
+        --print_cryptstore=true \
+        --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
+        --policy_domain_name=$DOMAIN_NAME \
+        --policy_key_cert_file=$POLICY_CERT_FILE_NAME \
+        --policy_store_filename=$POLICY_STORE_NAME \
+        --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
+        --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
+        --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
+        --data_dir="$EXAMPLE_DIR/" \
+        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+        --service_port=$POLICY_SERVER_PORT " --print_level=1 \
+	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
+        --tpm_device="$TPM_DEVICE" \
+	--endorsement_cert_file_name="ekchain.bin" \
+        --seal_hierarchy_file_name="$SEAL_STORE" \
+        --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+echo " " >> $DEBUG_LOG_NAME
+$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+      --cf_utility_help=false \
+      --init_trust=true \
+      --print_cryptstore=true \
+      --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
+      --policy_domain_name=$DOMAIN_NAME \
+      --policy_key_cert_file=$POLICY_CERT_FILE_NAME \
+      --policy_store_filename=$DEPLOYED_POLICY_STORE_NAME \
+      --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
+      --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
+      --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
+      --data_dir="$EXAMPLE_DIR/" \
+      --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+      --service_port=$POLICY_SERVER_PORT --print_level=1 \
+      --tpm_device="$TPM_DEVICE" \
+      --seal_hierarchy_file_name="$SEAL_STORE" \
+      --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+
+sleep 3
+
+echo " " >> $DEBUG_LOG_NAME
+echo "Checking store recovery" >> $DEBUG_LOG_NAME
+echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+        --cf_utility_help=false \
+        --init_trust=false \
+        --generate_symmetric_key=true \
+	--keyname=primary-store-encryption-key \
+        --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
+        --policy_domain_name=$DOMAIN_NAME \
+        --policy_key_cert_file=$POLICY_CERT_FILE_NAME \
+        --policy_store_filename=$POLICY_STORE_NAME \
+        --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
+        --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
+        --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
+        --data_dir="$EXAMPLE_DIR/" \
+        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+        --service_port=$POLICY_SERVER_PORT --print_level=1" \
+        --tpm_device="$TPM_DEVICE" \
+        --seal_hierarchy_file_name="$SEAL_STORE" \
+        --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+echo " Alternatively add \
+	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs" >> $DEBUG_LOG_NAME
+echo "deployed machine certified" >> $DEBUG_LOG_NAME
+
+else
+
 echo ""
 echo "certify-deployed-machine.sh"
 echo "Processing arguments"
@@ -43,9 +119,9 @@ echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
         --data_dir="$EXAMPLE_DIR/" \
         --certifier_service_URL=$POLICY_SERVER_ADDRESS \
         --service_port=$POLICY_SERVER_PORT " --print_level=1 \
-	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
+        --trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
         --tpm_device="$TPM_DEVICE" \
-	--endorsement_cert_file_name="ekchain.bin" \
+        --endorsement_cert_file_name="ekchain.bin" \
         --seal_hierarchy_file_name="$SEAL_STORE" \
         --quote_hierarchy_file_name="$QUOTE_STORE"
 echo " "
@@ -69,29 +145,7 @@ $CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
 
 sleep 3
 
-echo " "
-echo "Checking store recovery"
-echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
-        --cf_utility_help=false \
-        --init_trust=false \
-        --generate_symmetric_key=true \
-	--keyname=primary-store-encryption-key \
-        --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
-        --policy_domain_name=$DOMAIN_NAME \
-        --policy_key_cert_file=$POLICY_CERT_FILE_NAME \
-        --policy_store_filename=$POLICY_STORE_NAME \
-        --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
-        --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
-        --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-        --data_dir="$EXAMPLE_DIR/" \
-        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
-        --service_port=$POLICY_SERVER_PORT --print_level=1" \
-        --tpm_device="$TPM_DEVICE" \
-        --seal_hierarchy_file_name="$SEAL_STORE" \
-        --quote_hierarchy_file_name="$QUOTE_STORE"
-echo " Alternatively add \
-	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs"
-echo "deployed machine certified"
+fi
 
 # --------------------------------------------------------------------------------
 

@@ -332,7 +332,7 @@ already installed on the Host system:
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-run-application.sh is called from startup in the VM.
+run-vm-application.sh is called from startup in the VM.
 TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
 
 Copy the files.   Note that in the scripts to build the VM, this all happens
@@ -381,7 +381,9 @@ Copy the scripts to the staging area:
 
 ```script
 
-  scp $HOST_EXAMPLE_DIR/run-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/certify-deployed-machine..sh  root@192.168.122.50:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-script.sh  root@192.168.122.50:$VM_APP_DIR/scripts
 
 ``
