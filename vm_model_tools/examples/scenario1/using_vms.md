@@ -761,14 +761,12 @@ To build a boot image under KVM with the vmlinuz and initrd.img you built:
 
   apt install virt-viewer
 
-  virt-install \
-    --name jlm-direct-boot-vm \
-    --memory 2048 \
-    --vcpus 2 \
-    --osinfo=debiantrixie \
-    --disk=$HOST_EXAMPLE_DIR/vm_images/certifier_writable_disk.img,format=raw --import \
-    --boot kernel=$HOST_EXAMPLE_DIR/vm_images/vmlinuz,initrd=$HOST_EXAMPLE_DIR/vm_images/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0"
+  virt-install --name jlm-direct-boot-vm --memory 2048 \
+    --clock offset=utc --vcpus 2 --osinfo=debiantrixie --network=default,model=virtio \
+    --disk=$VM_IMAGES/certifier_writable_disk.img,format=raw --import \
+    --boot kernel=$VM_IMAGES/vmlinuz,initrd=$VM_IMAGES/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0 ip=dhcp" 
 
+    #--clock offset=timezone,timezone=America/Los_Angeles \
 ```
 
 Now you can start it under kvm using, for example, virt-manager.
@@ -1096,3 +1094,4 @@ in virt-manager:
   3. Inside <os>, add <kernel>, <initrd>, and optional <cmdline> elements with full host paths:
 
 You can also use libvirt.
+
