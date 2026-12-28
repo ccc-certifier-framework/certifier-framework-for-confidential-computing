@@ -55,6 +55,7 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export DOMAIN_NAME=dom0
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
+  export VM_IP="192.168.122.50"
 
 ```
 All these, except for $VM_APP_DIR, refer to files on the Host system.
@@ -345,19 +346,19 @@ automatically.
   # Check your ip address in the vm, mine is 192.168.122.50.
   # We assume you've already built the certifier
 
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_EXAMPLE_DIR/startup_program.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@$VM_IP:$VM_APP_DIR/bin
 
-  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
-  scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@192.168.122.50:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@$VM_IP:$VM_APP_DIR/bin
 
   # snpguest will be used to retrieve ARK, ASK and VCEK certs.
-  # scp $SNPTOOL_DIR/snpguest root@192.168.122.50:$VM_APP_DIR/bin
+  # scp $SNPTOOL_DIR/snpguest root@$VM_IP:$VM_APP_DIR/bin
 
   # Add your own additional binaries
 
@@ -371,15 +372,15 @@ Copy policy cert:
   # You may have to change the name.
 
   pushd $VM_INITRAM_DIR
-    scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@192.168.122.50:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
+    scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
     echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
-    scp $VM_INITRAM_DIR/domain_name root@192.168.122.50:$VM_APP_DIR
+    scp $VM_INITRAM_DIR/domain_name root@$VM_IP:$VM_APP_DIR
 
     # The following are only needed for the simulated_enclave
-    scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@192.168.122.50:$VM_APP_DIR/cf_data
-    scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@192.168.122.50:$VM_APP_DIR/cf_data
-    scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@192.168.122.50:$VM_APP_DIR/cf_data
-    scp $HOST_EXAMPLE_DIR/cf_data/platform_attest_endorsement.bin   root@192.168.122.50:$VM_APP_DIR/cf_data
+    scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+    scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+    scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@$VM_IP:$VM_APP_DIR/cf_data
+    scp $HOST_EXAMPLE_DIR/cf_data/platform_attest_endorsement.bin   root@$VM_IP:$VM_APP_DIR/cf_data
 
   popd
 
@@ -389,11 +390,11 @@ Copy the scripts to the staging area:
 
 ```script
 
-  scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/certify-deployed-machine..sh  root@192.168.122.50:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/startup-script.sh  root@192.168.122.50:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/certify-deployed-machine..sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-script.sh  root@$VM_IP:$VM_APP_DIR/scripts
 
 ``
 
@@ -404,16 +405,16 @@ on the binaries and add any additional libraries you need.
 
   # Copy needed libraries into VHD staging area
 
-  scp $HOST_LIB/libprotobuf.so.32 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libgflags.so.2.2 root@192.168.122.50:$VM_APP_DIR/libs
-  scp $HOST_LIB/libuuid.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+  scp $HOST_LIB/libprotobuf.so.32 root@$VM_IP:$VM_APP_DIR/libs
+  scp $HOST_LIB/libgflags.so.2.2 root@$VM_IP:$VM_APP_DIR/libs
+  scp $HOST_LIB/libuuid.so.1 root@$vm_IP:$VM_APP_DIR/libs
 
   # The following are already in the target /usr/lib/x86_64-linux-gnu
-  # scp $HOST_LIB/libcrypto.so.3 root@192.168.122.50:$VM_APP_DIR/libs
-  # scp $HOST_LIB/libssl.so.3 root@192.168.122.50:$VM_APP_DIR/libs
-  # scp $HOST_LIB/libstdc++.so.6 root@192.168.122.50:$VM_APP_DIR/libs
-  # scp $HOST_LIB/libc.so.6 root@192.168.122.50:$VM_APP_DIR/libs
-  # scp $HOST_LIB/libz.so.1 root@192.168.122.50:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libcrypto.so.3 root@$VM_IP:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libssl.so.3 root@$VM_IP:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libstdc++.so.6 root@$VM_IP:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libc.so.6 root@$VM_IP:$VM_APP_DIR/libs
+  # scp $HOST_LIB/libz.so.1 root@$VM_IP:$VM_APP_DIR/libs
 
   # If you added other binaries copy any additional libraries.
 
@@ -475,8 +476,8 @@ Copy the vmlinuz and initrd from the VM.
   # You might have to change the two exports.
   export VMLINUZ_NAME=vmlinuz-6.12.118+deb13-amd64
   export INITRD_NAME=initrd.img-6.12.118+deb13-amd64
-  scp root@192.168.122.50:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR/vmlinuz
-  scp root@192.168.122.50:/boot/$INITRD_NAME $VM_INITRAM_DIR/initrd.img
+  scp root@$VM_IP:/boot/$VMLINUZ_NAME $VM_INITRAM_DIR/vmlinuz
+  scp root@$VM_IP:/boot/$INITRD_NAME $VM_INITRAM_DIR/initrd.img
 
 ```
 
@@ -531,12 +532,12 @@ On VHD:
 
 ```script
 
-  scp root@192.168.122.50:/scripts.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@192.168.122.50:/etc.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@192.168.122.50:/usr_bin.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@192.168.122.50:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@192.168.122.50:/var.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@192.168.122.50:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/scripts.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/etc.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/usr_bin.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/var.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
 
   # Don't copy /home
 ```
