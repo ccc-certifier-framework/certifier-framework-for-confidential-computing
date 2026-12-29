@@ -527,6 +527,7 @@ On VHD:
     tar cvf usr_lib.tar usr/lib
     tar cvf var.tar var
     tar cvf usr_sbin.tar usr/sbin
+    tar cvf usr_share.tar usr/share
   popd
 
 ```
@@ -539,6 +540,7 @@ On VHD:
   scp root@$VM_IP:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
   scp root@$VM_IP:/var.tar $VM_INITRAM_CUSTOM_FOLDER
   scp root@$VM_IP:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/usr_share.tar $VM_INITRAM_CUSTOM_FOLDER
 
   # Don't copy /home
 ```
@@ -561,11 +563,13 @@ Untar moved files and remove tars:
     tar xvf usr_bin.tar
     tar xvf usr_lib.tar
     tar xvf var.tar
+    tar xvf usr_share.tar
 
     rm scripts.tar
     rm usr_bin.tar
     rm usr_lib.tar
     rm var.tar
+    rm usr_share.tar
   popd
 
 ```
