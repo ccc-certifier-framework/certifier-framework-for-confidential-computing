@@ -55,7 +55,7 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export DOMAIN_NAME=dom0
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  export VM_IP="192.168.122.182"
+  export VM_IP="192.168.122.46"
   export HOST_IP="192.168.122.1"
 
 ```
@@ -782,10 +782,10 @@ To build a boot image under KVM with the vmlinuz and initrd.img you built:
 
   apt install virt-viewer
 
-  virt-install --name jlm-direct-boot-vm --memory 2048 \
+  virt-install --name jlm-direct-boot-vm --memory 4096 \
     --clock offset=utc --vcpus 2 --osinfo=debiantrixie --network=default,model=virtio \
     --disk=$VM_IMAGES/certifier_writable_disk.img,format=raw --import \
-    --boot kernel=$VM_IMAGES/vmlinuz,initrd=$VM_IMAGES/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0 ip=dhcp" 
+    --boot kernel=$VM_IMAGES/vmlinuz,initrd=$VM_IMAGES/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0 ip=dhcp"
 
     #--clock offset=timezone,timezone=America/Los_Angeles
     # --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub
