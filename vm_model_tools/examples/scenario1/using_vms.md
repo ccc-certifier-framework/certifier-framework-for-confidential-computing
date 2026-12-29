@@ -55,7 +55,7 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export DOMAIN_NAME=dom0
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  export VM_IP="192.168.122.94"
+  export VM_IP="192.168.122.182"
   export HOST_IP="192.168.122.1"
 
 ```
@@ -691,7 +691,10 @@ Install ssh key:
 
 pushd $VM_INITRAM_CUSTOM_FOLDER
   mkdir .ssh
-  cp /home/jlm/.ssh/id_rsa.pub .ssh
+  chod 0700 .ssh
+  cp /home/jlm/.ssh/id_rsa.pub .ssh/authorized_keys
+  chmod 0600 .ssh/authorized_keys
+  # These should be owned by root.
 popd
 
 ```
