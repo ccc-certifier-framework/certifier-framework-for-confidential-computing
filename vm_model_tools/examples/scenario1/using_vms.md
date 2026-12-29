@@ -55,7 +55,8 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export DOMAIN_NAME=dom0
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  export VM_IP="192.168.122.50"
+  export VM_IP="192.168.122.94"
+  export HOST_IP="192.168.122.1"
 
 ```
 All these, except for $VM_APP_DIR, refer to files on the Host system.
@@ -677,9 +678,22 @@ but it isn't.
 Top level directories should be owned by root.
 
 ```script
-# chown -h root:root /var /etc /run /usr /sbin /usr/bin /usr/lib /usr/lib64 /usr/sbin
-# cd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
-# ln -s ./graphical.target ./default.target
+
+  # chown -h root:root /var /etc /run /usr /sbin /usr/bin /usr/lib /usr/lib64 /usr/sbin
+  # cd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
+  # ln -s ./graphical.target ./default.target
+
+```
+
+Install ssh key:
+
+```script
+
+pushd $VM_INITRAM_CUSTOM_FOLDER
+  mkdir .ssh
+  cp /home/jlm/.ssh/id_rsa.pub .ssh
+popd
+
 ```
 
 Edit $VM_INITRAM_CUSTOM_FOLDER/init.  Just after pre-mount and just before break mount
@@ -766,7 +780,8 @@ To build a boot image under KVM with the vmlinuz and initrd.img you built:
     --disk=$VM_IMAGES/certifier_writable_disk.img,format=raw --import \
     --boot kernel=$VM_IMAGES/vmlinuz,initrd=$VM_IMAGES/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0 ip=dhcp" 
 
-    #--clock offset=timezone,timezone=America/Los_Angeles \
+    #--clock offset=timezone,timezone=America/Los_Angeles
+    # --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub
 ```
 
 Now you can start it under kvm using, for example, virt-manager.
