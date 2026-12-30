@@ -296,6 +296,19 @@ If you do this on a host with SEV and use that host for testing, you can get the
 and VCEK certs on the host and scp them to the VM you build, instead of copying
 snpguest to the VM and doing it there.
 
+If you ARE doing this on an SEV host:
+
+```script
+
+pushd $SNPTOOL_DIR/target/release
+  mkdir certs || true
+  ./snpguest certificates der ./certs
+  ./snpguest fetch ca der ./certs milan -e vcek
+  cp ./certs/*.der $HOST_EXAMPLE_DIR/provisioning
+popd
+
+```
+
 
 #### Set up staging directories and install some software on the VHD
 
@@ -402,6 +415,11 @@ Copy policy cert:
     scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
     scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@$VM_IP:$VM_APP_DIR/cf_data
     scp $HOST_EXAMPLE_DIR/cf_data/platform_attest_endorsement.bin   root@$VM_IP:$VM_APP_DIR/cf_data
+
+    # later
+    #scp $HOST_EXAMPLE_DIR/provisioning/ark.der root@$VM_IP:$VM_APP_DIR/cf_data
+    #scp $HOST_EXAMPLE_DIR/provisioning/ask.der root@$VM_IP:$VM_APP_DIR/cf_data
+    #scp $HOST_EXAMPLE_DIR/provisioning/vcek.der root@$VM_IP:$VM_APP_DIR/cf_data
 
   popd
 
