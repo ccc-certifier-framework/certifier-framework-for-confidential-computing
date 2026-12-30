@@ -55,7 +55,7 @@ you continue:
   export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
   export DOMAIN_NAME=dom0
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
-  export VM_IP="192.168.122.46"
+  export VM_IP="192.168.122.50"
   export HOST_IP="192.168.122.1"
 
 ```
@@ -189,8 +189,6 @@ Next, import the image as a VM in your KVM using virt-manager.  You may have
 to be root to do this.  I called my VHD based vm jlm-test-vm.  The
 disk is /dev/vda in the VHD.  You can also use virt-install to build the
 image, but, if you do, remember to include the argument
-"--network network=default,model=virtio".
-
 
 ### Step 2 - Run the VM
 
@@ -262,13 +260,10 @@ In the running VM you started up:
 
 ### Step 4 - Install some software in the VM
 
+You may have to install snpguest on VHD on your VHD.
+(See note below).
 
-#### Make sure snpguest is installed on your VM.
-
-You may have to install it in VHD on your VHD.  But you can
-try to install it on the Host and copy it.
-
-If you already have snpguest on the VHD system, skip this step.
+You should definitely have it on your host.
 
 The snpguest tool has to be compiled with rust, if you don't have the rust
 environment on the host and you haven't built snpguest on this machine yet,
@@ -297,24 +292,42 @@ Now download the snpguest tool:
 
 ```
 
+If you do this on a host with SEV and use that host for testing, you can get the ARK, ASK
+and VCEK certs on the host and scp them to the VM you build, instead of copying
+snpguest to the VM and doing it there.
+
+
 #### Set up staging directories and install some software on the VHD
 
 Set up some directories on the VHD for future use:
 
 ```script
 
-  export VM_APP_DIR=/home/certifier
-  mkdir $VM_APP_DIR || true
-  mkdir $VM_APP_DIR/bin || true
-  chown certifier $VM_APP_DIR/bin
-  mkdir $VM_APP_DIR/app || true
-  chown certifier $VM_APP_DIR/app
-  mkdir $VM_APP_DIR/scripts || true
-  chown certifier $VM_APP_DIR/scripts
-  mkdir $VM_APP_DIR/libs || true
-  chown certifier $VM_APP_DIR/libs
-  mkdir $VM_APP_DIR/cf_data || true
-  chown certifier $VM_APP_DIR/cf_data
+  if [[ ! -e "$VM_APP_DIR " ]] ; then
+    mkdir $VM_APP_DIR
+    chown certifier $VM_APP_DIR
+  fi
+
+  if [[ ! -e "$VM_APP_DIR/bin" ]] ; then
+    mkdir $VM_APP_DIR/bin
+    chown certifier $VM_APP_DIR/bin
+  fi
+  if [[ ! -e "$VM_APP_DIR/scripts" ]] ; then
+    mkdir $VM_APP_DIR/scripts
+    chown certifier $VM_APP_DIR/scripts
+  fi
+  if [[ ! -e "$$VM_APP_DIR/libs" ]] ; then
+    mkdir $VM_APP_DIR/libs
+    chown certifier $VM_APP_DIR/libs
+  fi
+  if [[ ! -e "$VM_APP_DIR/cf_data" ]] ; then
+    mkdir $VM_APP_DIR/cf_data
+    chown certifier $VM_APP_DIR/cf_data
+  fi
+  if [[ ! -e "$VM_APP_DIR/app" ]] ; then
+    mkdir $VM_APP_DIR/app
+    chown certifier $VM_APP_DIR/app
+  fi
 
 ```
 
@@ -330,22 +343,29 @@ already installed on the Host system:
   # Optionally, enable copy/paste in VM
   # apt install spice-vdagent
 
-```
+  # You only need to do this if you did not use virt-customize to
+  # inject your ssh keys above.
+  mkdir /.ssh
+  chmod 0700 /.ssh
+  # Copy your public key so you can scp
+  scp /home/.ssh/id_rsa root@$VM_IP:/.ssh/authorized_keys
+  chmod 0600 /.ssh/authorized_keys
 
+```
 
 ### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
-run-vm-application.sh is called from startup in the VM.
-TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
+Note that in the scripts to build the VM, this all happens automatically.
 
-Copy the files.   Note that in the scripts to build the VM, this all happens
-automatically.
+run-vm-application.sh is called from startup in the VM.
+startup_program.exe is a test program called at startup.
+The other executables are the certifier executables you need.
+
 
 ```script
 
   # Copy the certifier and application binaries to the VHD.
-  # Check your ip address in the vm, mine is 192.168.122.50.
-  # We assume you've already built the certifier
+  # We assume you've already built the certifier on the Host.
 
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@$VM_IP:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@$VM_IP:$VM_APP_DIR/bin
@@ -377,7 +397,7 @@ Copy policy cert:
     echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
     scp $VM_INITRAM_DIR/domain_name root@$VM_IP:$VM_APP_DIR
 
-    # The following are only needed for the simulated_enclave
+    # The following files are only needed for the simulated_enclave
     scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
     scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
     scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@$VM_IP:$VM_APP_DIR/cf_data
@@ -394,13 +414,14 @@ Copy the scripts to the staging area:
   scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@$VM_IP:$VM_APP_DIR/scripts
-  scp $HOST_EXAMPLE_DIR/certify-deployed-machine..sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/certify-deployed-machine.sh  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-script.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-service.service  root@$VM_IP:$VM_APP_DIR/scripts
 
 ``
 
-Now we'll stage libraries.  If you added binaries, remember to run ldd or readelf
-on the binaries and add any additional libraries you need.
+Now we'll stage additional libraries.  If you added binaries, remember to
+run ldd or readelf on the binaries and add any additional libraries you need.
 
 ```script
 
@@ -439,15 +460,28 @@ Copy the staged files to their final destination on the VM.
   cp $VM_APP_DIR/libs/libgflags.so.2.2 /usr/lib/x86_64-linux-gnu
   cp $VM_APP_DIR/libs/libuuid.so.1 /usr/lib/x86_64-linux-gnu
 
-  # policy cert
+  # policy cert and domain_name
   cp $VM_APP_DIR/$POLICY_CERT_FILE_NAME /etc
-
+  cp $VM_APP_DIR/tmp/domain_name /etc
 
 ```
 
+### TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
+
+
 ### Step 6 - Unpack initrd on Host system
 
-You should install the intram tools on the Host system, if you haven't done
+The next few steps should be performed as root.
+
+```script
+
+  sudo bash
+
+  # copy the variable definitions again as root.
+
+```
+
+You should install the initram tools on the Host system, if you haven't done
 so before:
 
 ```script
@@ -486,7 +520,15 @@ Now extract the archive:
 
 ```script
 
-  mkdir $VM_INITRAM_CUSTOM_FOLDER || true
+  if [[ ! -e "$VM_INITRAM_DIR" ]] ; then
+    mkdir $VM_INITRAM_DIR
+    chown jlm:jlm $VM_INITRAM_DIR
+  fi
+  if [[ ! -e "$VM_INITRAM_CUSTOM_FOLDER" ]] ; then
+    mkdir $VM_INITRAM_CUSTOM_FOLDER
+    chown jlm:jlm $VM_INITRAM_CUSTOM_FOLDER
+  fi
+
   pushd $VM_INITRAM_CUSTOM_FOLDER
     unmkinitramfs -v ../initrd.img .
     ls -l .
@@ -512,7 +554,6 @@ You should see something like this:
 
 ### Step 7 - Copy the needed files from the intermediate VHD staging areas to the target initrd
 
-
 Now move the files from the VHD to the initrd, we have to tar on VHD first to
 preserve symbolic links.
 
@@ -534,25 +575,24 @@ On VHD:
 
 ```script
 
-  scp root@$VM_IP:/scripts.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/etc.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/usr_bin.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/usr_lib.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/var.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/usr_sbin.tar $VM_INITRAM_CUSTOM_FOLDER
-  scp root@$VM_IP:/usr_share.tar $VM_INITRAM_CUSTOM_FOLDER
+  scp root@$VM_IP:/scripts.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/etc.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/usr_bin.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/usr_lib.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/var.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/usr_sbin.tar $VM_INITRAM_DIR
+  scp root@$VM_IP:/usr_share.tar $VM_INITRAM_DIR
 
   # Don't copy /home
 ```
 
-Remove them from the VHD:
+Remove the tars from the VHD:
 
 ```scripts
   pushd /
     rm ./*.tar
   popd
 ```
-
 
 Untar moved files and remove tars:
 
@@ -584,21 +624,12 @@ Fix files and links on the local machine.
       mv ./startup-service.service ./startup-service.service.old  || true
       ln -s ../startup-service.service ./startup-service.service
     popd
-
-    rm default.target
-    ln -s ./multi-user.target ./default.target
-
   popd
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system
-    cp $HOST_EXAMPLE_DIR/startup-service.service ./startup-service.service
-    pushd sysinit.target.wants
-      mv ./startup-service.service ./startup-service.service.old  || true
-      ln -s ../startup-service.service ./startup-service.service
-    popd
-
     rm default.target
-    ln -s ./multi-user.target ./default.target
+    ln -s ./graphical.target ./default.target
+    # later: ln -s ./multi-user.target ./default.target
   popd
 
 ```
@@ -626,8 +657,8 @@ Fix fstab and journald for systemd:
   popd
 
   pushd $VM_INITRAM_CUSTOM_FOLDER/lib/systemd/system/multi-user.target.wants
-    rm ./dbus.service
-    rm ./systemd-logind.service
+    # rm ./dbus.service
+    # rm ./systemd-logind.service
     # e2scrub_reap.service
   popd
 
@@ -695,7 +726,7 @@ Install ssh key:
 
 pushd $VM_INITRAM_CUSTOM_FOLDER
   mkdir .ssh
-  chod 0700 .ssh
+  chmod 0700 .ssh
   cp /home/jlm/.ssh/id_rsa.pub .ssh/authorized_keys
   chmod 0600 .ssh/authorized_keys
   # These should be owned by root.
@@ -714,13 +745,13 @@ around line 243, insert:
   chmod 0755 /home || true
   mount /dev/vda /home
   mkdir /home/certifier || true
-  /usr/bin/bash
+  # /usr/bin/bash  # use this for debug
   echo "Starting systemd"
   exec /lib/systemd/systemd
   echo "Systemd complete (shouldn't happen)"
 
   You can use the following to resize the ramdisk
-  # mount -o remount,size=8G /
+  # mount -o remount,size=8G /  # use this for debug
   # mount -o remount,size=8G /run
 
 ```
