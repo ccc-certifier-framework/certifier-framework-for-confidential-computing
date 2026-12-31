@@ -831,95 +831,7 @@ To build a boot image under KVM with the vmlinuz and initrd.img you built:
 
   apt install virt-viewer
 
-  virt-install --name jlm-direct-boot-vm --memory 4096 \
-    --clock offset=utc --vcpus 2 --osinfo=debiantrixie --network=default,model=virtio \
-    --disk=$VM_IMAGES/certifier_writable_disk.img,format=raw --import \
-    --boot kernel=$VM_IMAGES/vmlinuz,initrd=$VM_IMAGES/initrd.img,kernel_args="console=ttyS0 systemd.ssh_auto=no apparmor=0 ip=dhcp"
-
-    #--clock offset=timezone,timezone=America/Los_Angeles
-    # --ssh-inject root:file:/home/jlm/.ssh/id_rsa.pub
-```
-
-Now you can start it under kvm using, for example, virt-manager.
-
-For Sev (TODO), you may have to add:
-
-```script
-
-  # -cpu EPYC-v4 \
-  # -machine q35,confidential-guest-support=sev0,memory-backend=ram1 \
-  # -object memory-backend-memfd,id=ram1,size=4G,share=true,prealloc=false \
-  # -object sev-guest,id=sev0,cbitpos=47,reduced-phys-bits=1,policy=0x1 \
-  # -drive if=pflash,format=raw,unit=0,file=/usr/share/OVMF/OVMF_CODE.fd,readonly=on \
-  # -device virtio-scsi-pci,id=scsi0,iommu_platform=on \
-
-```
-
-## Step by step instructions if you use cloud-init
-
-Help!
-
-
-## Measuring the VM you built
-
-As indicated in instructions.md, you should have installed the ovmf files and
-gotten the machine class ARK cert for policy building.  You will also have called
-cpu-id.exe -sev-parameters to obtain the arguments for sev-snp-measue (or obtained
-them some other way) and you should also also have the command line used for the VM
-launch.  The measure vm script uses them to call:
-
-```script
-
- $MEASURE_PROG_DIR/sev-snp-measure.py --mode snp --vcpu-family $CPU_FAMILY \
-        --vcpu-model $CPU_MODEL --vcpu-stepping $CPU_STEPPING \
-        --ovmf $OVMF_LOCATION --kernel $VM_KERNEL_FILE_NAME \
-        --initrd $VM_INITRAM_FILE_NAME
-
-```
-
-to obtain the measurement.
-
-
-
-
-#  Apendix 1 --- Installing and configuring KVM
-
-
-
-First, install the required packages, make sure KVM is sev enabled.
-
-```script
-
-sudo apt -y install bridge-utils cpu-checker libvirt-clients libvirt-daemon qemu qemu-kvm cpu-checker qemu-img libvirt-daemon-system qemu-utils
-
-'''
-
-### Check virtualization capabilities
-
-Execute the following command to make sure your processor supports virtualisation capabilities:
-
-```script
-
-  kvm-ok
-  modinfo kvm-amd
-  lsmod | grep kvm
-  qemu-system-x86_64 --version
-
-```
-The output of this command and indicates whether KVM can be used or not:
-
-INFO: /dev/kvm exists
-KVM acceleration can be used
-
-Setup guest services:
-
-```script
-
-  sudo systemctl start libvirtd  # if it hasn't already started
-
-```
-
-### Check Virtualization Support
+  ## Check Virtualization Support
 
 ```script
 
@@ -1167,3 +1079,68 @@ in virt-manager:
 You can also use libvirt.
 
 systemctl enable --now ssh.service
+
+### Appendix testing on VHD based OS:
+
+```script
+
+  # Variables
+  export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
+  export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
+  export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export HOST_LIB=/usr/lib/x86_64-linux-gnu
+  export VM_APP_DIR=/home/certifier 
+  export WRITEABLE_FS=certifier_writable_disk.img
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export DOMAIN_NAME=dom0
+  export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
+  export VM_IP="192.168.122.50"
+  export HOST_IP="192.168.122.1"
+
+  # Staging
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_server.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_EXAMPLE_DIR/startup_program.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cpuid.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/signed_claim.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/print_packaged_claims.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@$VM_IP:$VM_APP_DIR/bin
+  scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@$VM_IP:$VM_APP_DIR/bin
+
+  # Scripts
+  scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/certify-deployed-machine.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-script.sh  root@$VM_IP:$VM_APP_DIR/scripts
+  scp $HOST_EXAMPLE_DIR/startup-service.service  root@$VM_IP:$VM_APP_DIR/scripts
+
+
+  # Certifier files
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
+  echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
+  scp $VM_INITRAM_DIR/domain_name root@$VM_IP:$VM_APP_DIR
+  # On VHD
+  cp $POLICY_CERT_FILE_NAME /etc
+  cp domain_name /etc
+
+  # The following files are only needed for the simulated_enclave
+  scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/platform_attest_endorsement.bin   root@$VM_IP:$VM_APP_DIR/cf_data
+
+  # later
+  #scp $HOST_EXAMPLE_DIR/provisioning/ark.der root@$VM_IP:$VM_APP_DIR/cf_data
+  #scp $HOST_EXAMPLE_DIR/provisioning/ask.der root@$VM_IP:$VM_APP_DIR/cf_data
+  #scp $HOST_EXAMPLE_DIR/provisioning/vcek.der root@$VM_IP:$VM_APP_DIR/cf_data
+
+  # Running the tests on host
+  ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
+   -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
+
+
+```

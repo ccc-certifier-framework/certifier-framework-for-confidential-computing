@@ -30,6 +30,7 @@ echo "" >> $DEBUG_LOG_NAME
 echo "obtain-application-secrets.sh" >> $DEBUG_LOG_NAME
 echo "Processing arguments" >> $DEBUG_LOG_NAME
 process-args
+print-variables
 echo "Arguments processed" >> $DEBUG_LOG_NAME
 
 CLIENT_IN_FILE="./cf_data/client.in"

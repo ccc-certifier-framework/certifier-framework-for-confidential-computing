@@ -36,9 +36,12 @@ if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
 
 echo "" >> $DEBUG_LOG_NAME
 echo "certify-deployed-machine.sh" >> $DEBUG_LOG_NAME
+
 echo "Processing arguments" >> $DEBUG_LOG_NAME
 process-args
+print-variables
 echo "Arguments processed" >> $DEBUG_LOG_NAME
+
 echo " " >> $DEBUG_LOG_NAME
 echo "Running to certify deployed machine" >> $DEBUG_LOG_NAME
 echo "$EXECUTE_DIR/cf_utility.exe \
@@ -48,8 +51,8 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
         --policy_domain_name=$DOMAIN_NAME \
         --policy_key_cert_file=$POLICY_CERT_FILE_NAME \
-        --policy_store_filename=$POLICY_STORE_NAME \
-        --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
+        --policy_store_filename=$DEPLOYED_POLICY_STORE_NAME \
+        --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
         --data_dir="$EXAMPLE_DIR/" \
