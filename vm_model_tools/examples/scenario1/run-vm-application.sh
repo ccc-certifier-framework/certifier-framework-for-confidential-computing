@@ -2,17 +2,7 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-ARG_SIZE="$#"
-arg_string=$*
-
-if [[ $ARG_SIZE -eq 1  && ! -e "$SCRIPT_DIR"  ]]; then
-  SCRIPT_DIR="$arg_string"
-else
-  SCRIPT_DIR="."
-fi
-
-source "$SCRIPT_DIR/arg-processing.inc"
-
+export SCRIPT_DIR=/scripts
 
 # ############################################################################
 # run-vm-application.sh for vm-test

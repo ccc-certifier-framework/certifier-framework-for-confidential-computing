@@ -1166,3 +1166,4 @@ in virt-manager:
 
 You can also use libvirt.
 
+systemctl enable --now ssh.service
