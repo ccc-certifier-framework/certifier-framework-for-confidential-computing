@@ -1142,5 +1142,4 @@ systemctl enable --now ssh.service
   ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
    -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
 
-
 ```
