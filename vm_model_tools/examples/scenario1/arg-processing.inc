@@ -85,6 +85,7 @@ fi
 
 #       ENABLE_DEBUG_LOG                  -enable-log     Enable debug log
 #       DEBUG_LOG_NAME                    -log-name       Debug log name
+#       EXECUTE_DIR                       -execute-dir    executable directory
 
 
 function print-options() {
@@ -153,6 +154,8 @@ function print-options() {
         echo "REMOTE_VM                         -remote-vm      run remote VM test"
         echo "ENABLE_DEBUG_LOG                  -enable-log     Enable debug log"
         echo "DEBUG_LOG_NAME                    -log-name       Debug log name"
+        echo ""
+        echo "EXECUTE_DIR                       -execute-dir    executable directory"
         echo "-----------------------------------------------------------------"
         echo ""
 }
@@ -220,6 +223,8 @@ SMT_VAL="no"
 REMOTE_VM=0
 ENABLE_DEBUG_LOG=0
 DEBUG_LOG_NAME="app-debug.log"
+
+EXECUTE_DIR="$CERTIFIER_ROOT/vm_model_tools/src"
 
 
 function print-variables() {
@@ -300,6 +305,7 @@ function print-variables() {
         echo ""
         echo "ENABLE_DEBUG_LOG                       $ENABLE_DEBUG_LOG"
         echo "DEBUG_LOG_NAME                         $DEBUG_LOG_NAME"
+        echo "EXECUTE_DIR                            $EXECUTE_DIR"
 }
 
 
@@ -491,12 +497,15 @@ function process-args() {
             if [[ ${array[i]} = "-log-name" ]]; then
                     DEBUG_LOG_NAME="${array[i+1]}"
             fi
+            if [[ ${array[i]} = "-execute-dir" ]]; then
+                    EXECUTE_DIR="${array[i+1]}"
+            fi
         done
 
         POLICY_CERT_FILE_NAME=$POLICY_CERT_FILE_NAME.$DOMAIN_NAME
         POLICY_STORE_NAME=$POLICY_STORE_NAME.$DOMAIN_NAME
         CRYPTSTORE_NAME=$CRYPTSTORE_NAME.$DOMAIN_NAME
-        if [[ $DEPLOYMENT_ENCLAVE_TYPE != $DEPLOYED_ENCLAVE_TYPE ]]; then
+        if [[ REMOTE_VM -eq 1 || $DEPLOYMENT_ENCLAVE_TYPE != $DEPLOYED_ENCLAVE_TYPE ]]; then
             DEPLOYMENT_POLICY_STORE_NAME="$POLICY_STORE_NAME.deployment"
             DEPLOYED_POLICY_STORE_NAME="$POLICY_STORE_NAME.deployed"
             DEPLOYMENT_CRYPTSTORE_NAME="$CRYPTSTORE_NAME.deployment"

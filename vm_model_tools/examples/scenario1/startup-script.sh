@@ -19,5 +19,6 @@ wait 1
 startup_program.exe > /home/certifier/test_script
 date >> /home/certifier/test_script
 echo "" >> /home/certifier/test_script
-exit 0
-/scripts/run-application.sh
+wait 1
+
+/scripts/run-vm-application.sh /scripts

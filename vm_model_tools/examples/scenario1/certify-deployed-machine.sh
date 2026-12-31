@@ -7,7 +7,16 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-source ./arg-processing.inc
+ARG_SIZE="$#"
+arg_string=$*
+
+if [[ $ARG_SIZE -eq 1  && ! -e "$SCRIPT_DIR"  ]]; then
+  SCRIPT_DIR="$arg_string"
+else
+  SCRIPT_DIR="."
+fi
+
+source "$SCRIPT_DIR/arg-processing.inc"
 
 # This script calls the certifier service to certify the deployed
 # environment.  In the case of the simulated sev, the thing certified
@@ -32,7 +41,7 @@ process-args
 echo "Arguments processed" >> $DEBUG_LOG_NAME
 echo " " >> $DEBUG_LOG_NAME
 echo "Running to certify deployed machine" >> $DEBUG_LOG_NAME
-echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+echo "$EXECUTE_DIR/cf_utility.exe \
         --cf_utility_help=false \
         --init_trust=true \
         --print_cryptstore=true \
@@ -52,7 +61,7 @@ echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
         --seal_hierarchy_file_name="$SEAL_STORE" \
         --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
 echo " " >> $DEBUG_LOG_NAME
-$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+$EXECUTE_DIR/cf_utility.exe \
       --cf_utility_help=false \
       --init_trust=true \
       --print_cryptstore=true \
@@ -74,7 +83,7 @@ sleep 3
 
 echo " " >> $DEBUG_LOG_NAME
 echo "Checking store recovery" >> $DEBUG_LOG_NAME
-echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+echo "$EXECUTE_DIR/cf_utility.exe \
         --cf_utility_help=false \
         --init_trust=false \
         --generate_symmetric_key=true \
@@ -105,7 +114,7 @@ process-args
 echo "Arguments processed"
 echo " "
 echo "Running to certify deployed machine"
-echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+echo "$EXECUTE_DIR/cf_utility.exe \
         --cf_utility_help=false \
         --init_trust=true \
         --print_cryptstore=true \
@@ -125,7 +134,7 @@ echo "$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
         --seal_hierarchy_file_name="$SEAL_STORE" \
         --quote_hierarchy_file_name="$QUOTE_STORE"
 echo " "
-$CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe \
+$EXECUTE_DIR/cf_utility.exe \
       --cf_utility_help=false \
       --init_trust=true \
       --print_cryptstore=true \

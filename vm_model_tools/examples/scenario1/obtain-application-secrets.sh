@@ -7,7 +7,16 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-source ./arg-processing.inc
+ARG_SIZE="$#"
+arg_string=$*
+
+if [[ $ARG_SIZE -eq 1  && ! -e "$SCRIPT_DIR"  ]]; then
+  SCRIPT_DIR="$arg_string"
+else
+  SCRIPT_DIR="."
+fi
+
+source "$SCRIPT_DIR/arg-processing.inc"
 
 # This script uses cf_key_client to contact a key server and retrieve
 # a secret previously stored.  Again, this happend over an http API mediated
@@ -28,7 +37,7 @@ CLIENT_OUT_FILE="./cf_data/client.out"
 
 echo "" >> $DEBUG_LOG_NAME
 echo "Calling keyclient" >> $DEBUG_LOG_NAME
-$CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe \
+$EXECUTE_DIR/cf_key_client.exe \
     --policy_domain_name=$DOMAIN_NAME \
     --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
     --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
@@ -66,7 +75,7 @@ CLIENT_OUT_FILE="./cf_data/client.out"
 
 echo ""
 echo "Calling keyclient"
-$CERTIFIER_ROOT/vm_model_tools/src/cf_key_client.exe \
+$EXECUTE_DIR/cf_key_client.exe \
     --policy_domain_name=$DOMAIN_NAME \
     --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
     --enclave_type=$DEPLOYED_ENCLAVE_TYPE \
