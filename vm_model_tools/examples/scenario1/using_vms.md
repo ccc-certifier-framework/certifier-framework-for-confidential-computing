@@ -57,6 +57,7 @@ you continue:
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   export VM_IP="192.168.122.50"
   export HOST_IP="192.168.122.1"
+  export EXAMPLE_DIR=$HOST_EXAMPLE_DIR
 
 ```
 All these, except for $VM_APP_DIR, refer to files on the Host system.

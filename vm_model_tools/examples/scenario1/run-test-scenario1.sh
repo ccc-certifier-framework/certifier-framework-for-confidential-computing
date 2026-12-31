@@ -90,7 +90,7 @@ ALLSIMARG12="-vm-cmd-line $VM_COMMAND_LINE -enable-log $ENABLE_DEBUG_LOG -log-na
 
 ALLARGS="$ALLSIMARG1 $ALLSIMARG2 $ALLSIMARG3 $ALLSIMARG4 $ALLSIMARG5 $ALLSIMARG6 $ALLSIMARG7 $ALLSIMARG8 $ALLSIMARG9 $ALLSIMARG10 $ALLSIMARG11 $ALLSIMARG12"
 
-echo "$ALLARGS" >> arg_list.txt
+echo "$ALLARGS" > run-test-arg-list.txt
 
 # ----------------------------------------------------------------------------------------------------------------------------
 

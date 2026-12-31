@@ -7,7 +7,7 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-if [[ ! -e $SCRIPT_DIR ]]; then
+if [[ ! -e SCRIPT_DIR ]]; then
   SCRIPT_DIR="."
 fi
 
