@@ -7,13 +7,8 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-ARG_SIZE="$#"
-arg_string=$*
-
-if [[ $ARG_SIZE -eq 1  && ! -e "$SCRIPT_DIR"  ]]; then
-  SCRIPT_DIR="$arg_string"
-else
-  SCRIPT_DIR="."
+if [[ ! -e $SCRIPT_DIR ]]; then
+SCRIPT_DIR="."
 fi
 
 source "$SCRIPT_DIR/arg-processing.inc"
@@ -29,21 +24,23 @@ source "$SCRIPT_DIR/arg-processing.inc"
 # Certificate are used to open and authenticated secure channel to other
 # certified environments in this security domain.
 
+echo "Processing arguments" >> $DEBUG_LOG_NAME
+process-args
+#print-variables >> $DEBUG_LOG_NAME
+echo "Arguments processed" >> $DEBUG_LOG_NAME
+
 # ------------------------------------------------------------------------------
 
+TA="$DATA_DIR""cf_data/my_certs"
 
 if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
 
 echo "" >> $DEBUG_LOG_NAME
 echo "certify-deployed-machine.sh" >> $DEBUG_LOG_NAME
 
-echo "Processing arguments" >> $DEBUG_LOG_NAME
-process-args
-print-variables
-echo "Arguments processed" >> $DEBUG_LOG_NAME
-
 echo " " >> $DEBUG_LOG_NAME
 echo "Running to certify deployed machine" >> $DEBUG_LOG_NAME
+
 echo "$EXECUTE_DIR/cf_utility.exe \
         --cf_utility_help=false \
         --init_trust=true \
@@ -55,15 +52,17 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-        --data_dir="$EXAMPLE_DIR/" \
+        --data_dir=$DATA_DIR \
         --certifier_service_URL=$POLICY_SERVER_ADDRESS \
-        --service_port=$POLICY_SERVER_PORT " --print_level=1 \
-	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
-        --tpm_device="$TPM_DEVICE" \
-	--endorsement_cert_file_name="ekchain.bin" \
-        --seal_hierarchy_file_name="$SEAL_STORE" \
-        --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+        --service_port=$POLICY_SERVER_PORT  --print_level=1 \
+	--trust_anchors=$T1 \
+        --tpm_device=$TPM_DEVICE \
+	--endorsement_cert_file_name=ekchain.bin \
+        --seal_hierarchy_file_name=$SEAL_STORE \
+        --quote_hierarchy_file_name=$QUOTE_STORE" >> $DEBUG_LOG_NAME
+
 echo " " >> $DEBUG_LOG_NAME
+
 $EXECUTE_DIR/cf_utility.exe \
       --cf_utility_help=false \
       --init_trust=true \
@@ -75,12 +74,12 @@ $EXECUTE_DIR/cf_utility.exe \
       --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
       --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
       --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-      --data_dir="$EXAMPLE_DIR/" \
+      --data_dir=$DATA_DIR \
       --certifier_service_URL=$POLICY_SERVER_ADDRESS \
       --service_port=$POLICY_SERVER_PORT --print_level=1 \
-      --tpm_device="$TPM_DEVICE" \
-      --seal_hierarchy_file_name="$SEAL_STORE" \
-      --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+      --tpm_device=$TPM_DEVICE \
+      --seal_hierarchy_file_name=$SEAL_STORE \
+      --quote_hierarchy_file_name=$QUOTE_STORE >> $DEBUG_LOG_NAME
 
 sleep 3
 
@@ -98,24 +97,20 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-        --data_dir="$EXAMPLE_DIR/" \
+        --data_dir=$EXAMPLE_DIR/ \
         --certifier_service_URL=$POLICY_SERVER_ADDRESS \
-        --service_port=$POLICY_SERVER_PORT --print_level=1" \
-        --tpm_device="$TPM_DEVICE" \
-        --seal_hierarchy_file_name="$SEAL_STORE" \
-        --quote_hierarchy_file_name="$QUOTE_STORE" >> $DEBUG_LOG_NAME
+        --service_port=$POLICY_SERVER_PORT --print_level=1 \
+        --tpm_device=$TPM_DEVICE \
+        --seal_hierarchy_file_name=$SEAL_STORE \
+        --quote_hierarchy_file_name=$QUOTE_STORE" >> $DEBUG_LOG_NAME
 echo " Alternatively add \
-	--trust_anchors=$EXAMPLE_DIR/cf_data/my_certs" >> $DEBUG_LOG_NAME
+	--trust_anchors=$T1" >> $DEBUG_LOG_NAME
 echo "deployed machine certified" >> $DEBUG_LOG_NAME
 
 else
 
 echo ""
 echo "certify-deployed-machine.sh"
-echo "Processing arguments"
-process-args
-echo "Arguments processed"
-echo " "
 echo "Running to certify deployed machine"
 echo "$EXECUTE_DIR/cf_utility.exe \
         --cf_utility_help=false \
@@ -128,14 +123,14 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --encrypted_cryptstore_filename=$CRYPTSTORE_NAME \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-        --data_dir="$EXAMPLE_DIR/" \
+        --data_dir=$EXAMPLE_DIR/ \
         --certifier_service_URL=$POLICY_SERVER_ADDRESS \
-        --service_port=$POLICY_SERVER_PORT " --print_level=1 \
+        --service_port=$POLICY_SERVER_PORT  --print_level=1 \
         --trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
-        --tpm_device="$TPM_DEVICE" \
+        --tpm_device=$TPM_DEVICE \
         --endorsement_cert_file_name="ekchain.bin" \
-        --seal_hierarchy_file_name="$SEAL_STORE" \
-        --quote_hierarchy_file_name="$QUOTE_STORE"
+        --seal_hierarchy_file_name=$SEAL_STORE \
+        --quote_hierarchy_file_name=$QUOTE_STORE"
 echo " "
 $EXECUTE_DIR/cf_utility.exe \
       --cf_utility_help=false \
@@ -148,12 +143,12 @@ $EXECUTE_DIR/cf_utility.exe \
       --encrypted_cryptstore_filename=$DEPLOYED_CRYPTSTORE_NAME \
       --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
       --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-      --data_dir="$EXAMPLE_DIR/" \
+      --data_dir=$EXAMPLE_DIR/ \
       --certifier_service_URL=$POLICY_SERVER_ADDRESS \
       --service_port=$POLICY_SERVER_PORT --print_level=1 \
-      --tpm_device="$TPM_DEVICE" \
-      --seal_hierarchy_file_name="$SEAL_STORE" \
-      --quote_hierarchy_file_name="$QUOTE_STORE"
+      --tpm_device=$TPM_DEVICE \
+      --seal_hierarchy_file_name=$SEAL_STORE \
+      --quote_hierarchy_file_name=$QUOTE_STORE
 
 sleep 3
 

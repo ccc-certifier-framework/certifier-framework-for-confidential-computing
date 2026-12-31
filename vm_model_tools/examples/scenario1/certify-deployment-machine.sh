@@ -17,8 +17,15 @@ source ./arg-processing.inc
 # policy store) called its authentication key pair .  A successful
 # certification results in "Admissions certificate" which is stored in both
 # the policy store and keystore.  Both the private key and the Admissions
+
+echo ""
+echo "Processing arguments"
+process-args
+#print-variables
+echo "Arguments processed"
+
 # Certificate are used to open and authenticated secure channel to other
-# certified environments in this security domain.
+
 
 # -----------------------------------------------------------------------------------
 
@@ -46,7 +53,7 @@ function do-run() {
           --encrypted_cryptstore_filename=$DEPLOYMENT_CRYPTSTORE_NAME \
           --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
           --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-          --data_dir="$EXAMPLE_DIR/" \
+          --data_dir=$EXAMPLE_DIR/ \
           --certifier_service_URL=$POLICY_SERVER_ADDRESS \
           --service_port=$POLICY_SERVER_PORT --print_level=1 \
           --trust_anchors=$EXAMPLE_DIR/cf_data/my_certs"
@@ -62,7 +69,7 @@ function do-run() {
           --encrypted_cryptstore_filename=$DEPLOYMENT_CRYPTSTORE_NAME \
           --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
 	  --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-          --data_dir="$EXAMPLE_DIR/" \
+          --data_dir=$EXAMPLE_DIR/ \
           --certifier_service_URL=$POLICY_SERVER_ADDRESS \
           --service_port=$POLICY_SERVER_PORT --print_level=1
         echo " "
@@ -86,7 +93,7 @@ function do-run() {
           --encrypted_cryptstore_filename=$DEPLOYMENT_CRYPTSTORE_NAME \
           --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM  \
           --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
-          --data_dir="$EXAMPLE_DIR/" \
+          --data_dir=$EXAMPLE_DIR/ \
           --certifier_service_URL=$POLICY_SERVER_ADDRESS \
           --service_port=$POLICY_SERVER_PORT --print_level=1 \
           --trust_anchors=$EXAMPLE_DIR/cf_data/my_certs

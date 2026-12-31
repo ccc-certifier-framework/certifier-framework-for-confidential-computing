@@ -7,13 +7,8 @@
 set -Eeuo pipefail
 Me=$(basename "$0")
 
-ARG_SIZE="$#"
-arg_string=$*
-
-if [[ $ARG_SIZE -eq 1  && ! -e "$SCRIPT_DIR"  ]]; then
-  SCRIPT_DIR="$arg_string"
-else
-  SCRIPT_DIR="."
+if [[ ! -e $SCRIPT_DIR ]]; then
+SCRIPT_DIR="."
 fi
 
 source "$SCRIPT_DIR/arg-processing.inc"
@@ -22,16 +17,16 @@ source "$SCRIPT_DIR/arg-processing.inc"
 # a secret previously stored.  Again, this happend over an http API mediated
 # secure channel establised using certifier credentials.
 
-# ----------------------------------------------------------------------------------
-
-if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
-
 echo "" >> $DEBUG_LOG_NAME
 echo "obtain-application-secrets.sh" >> $DEBUG_LOG_NAME
 echo "Processing arguments" >> $DEBUG_LOG_NAME
 process-args
-print-variables
+#print-variables
 echo "Arguments processed" >> $DEBUG_LOG_NAME
+
+# ----------------------------------------------------------------------------------
+
+if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
 
 CLIENT_IN_FILE="./cf_data/client.in"
 CLIENT_OUT_FILE="./cf_data/client.out"
@@ -64,12 +59,6 @@ echo "key retrieved" >> $DEBUG_LOG_NAME
 echo "" >> $DEBUG_LOG_NAME
 
 else
-
-echo ""
-echo "obtain-application-secrets.sh"
-echo "Processing arguments"
-process-args
-echo "Arguments processed"
 
 CLIENT_IN_FILE="./cf_data/client.in"
 CLIENT_OUT_FILE="./cf_data/client.out"
