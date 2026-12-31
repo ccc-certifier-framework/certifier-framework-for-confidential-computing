@@ -9,12 +9,14 @@ export SCRIPT_DIR=/scripts
 # ############################################################################
 
 ENABLE_DEBUG_LOG=1
-DATA_DIR="/home/certifier"
+DATA_DIR="/home/certifier/"
 DEBUG_LOG_NAME="$DATA_DIR""app-debug.log"
 
 echo "run-vm-application.sh" >  $DEBUG_LOG_NAME
 date >> $DEBUG_LOG_NAME
 echo "" >> $DEBUG_LOG_NAME
+
+PROGRAM_NAME="vm-test-run"
 
 DOMAIN_NAME="dom0"
 POLICY_KEY_FILE_NAME="policy_key_file"
