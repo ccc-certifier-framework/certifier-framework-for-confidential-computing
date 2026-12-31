@@ -8,7 +8,7 @@ set -Eeuo pipefail
 Me=$(basename "$0")
 
 if [[ ! -e $SCRIPT_DIR ]]; then
-SCRIPT_DIR="."
+   SCRIPT_DIR="."
 fi
 
 source "$SCRIPT_DIR/arg-processing.inc"
@@ -47,7 +47,7 @@ $EXECUTE_DIR/cf_key_client.exe \
     --input_file=$CLIENT_IN_FILE \
     --output_file=$CLIENT_OUT_FILE \
     --action=retrieve \
-    --key_server_url=$KEY_SERVER_ADDRESS \
+    --key_server_url="$KEY_SERVER_ADDRESS" \
     --key_server_port=$KEY_SERVER_PORT \
     --tpm_device="$TPM_DEVICE" \
     --seal_hierarchy_file_name="$SEAL_STORE" \
@@ -79,12 +79,11 @@ $EXECUTE_DIR/cf_key_client.exe \
     --input_file=$CLIENT_IN_FILE \
     --output_file=$CLIENT_OUT_FILE \
     --action=retrieve \
-    --key_server_url=$KEY_SERVER_ADDRESS \
+    --key_server_url="$KEY_SERVER_ADDRESS" \
     --key_server_port=$KEY_SERVER_PORT \
     --tpm_device="$TPM_DEVICE" \
     --seal_hierarchy_file_name="$SEAL_STORE" \
     --quote_hierarchy_file_name="$QUOTE_STORE"
-
 
 fi
 

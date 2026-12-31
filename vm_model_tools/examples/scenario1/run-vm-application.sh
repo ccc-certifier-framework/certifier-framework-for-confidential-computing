@@ -91,6 +91,8 @@ ALLSIMARG12="-vm-cmd-line $VM_COMMAND_LINE -enable-log $ENABLE_DEBUG_LOG -log-na
 
 ALLARGS="$ALLSIMARG1 $ALLSIMARG2 $ALLSIMARG3 $ALLSIMARG4 $ALLSIMARG5 $ALLSIMARG6 $ALLSIMARG9 $ALLSIMARG12"
 
+echo "$ALLARGS" > arg_list.txt
+
 
 echo "" >> $DEBUG_LOG_NAME
 echo "Running consolidated test with $ALLARGS" >> $DEBUG_LOG_NAME

@@ -8,7 +8,7 @@ set -Eeuo pipefail
 Me=$(basename "$0")
 
 if [[ ! -e $SCRIPT_DIR ]]; then
-SCRIPT_DIR="."
+  SCRIPT_DIR="."
 fi
 
 source "$SCRIPT_DIR/arg-processing.inc"
@@ -53,7 +53,7 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
         --data_dir=$DATA_DIR \
-        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+        --certifier_service_URL='$POLICY_SERVER_ADDRESS' \
         --service_port=$POLICY_SERVER_PORT  --print_level=1 \
 	--trust_anchors=$T1 \
         --tpm_device=$TPM_DEVICE \
@@ -75,7 +75,7 @@ $EXECUTE_DIR/cf_utility.exe \
       --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
       --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
       --data_dir=$DATA_DIR \
-      --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+      --certifier_service_URL="$POLICY_SERVER_ADDRESS" \
       --service_port=$POLICY_SERVER_PORT --print_level=1 \
       --tpm_device=$TPM_DEVICE \
       --seal_hierarchy_file_name=$SEAL_STORE \
@@ -98,7 +98,7 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
         --data_dir=$EXAMPLE_DIR/ \
-        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+        --certifier_service_URL='$POLICY_SERVER_ADDRESS' \
         --service_port=$POLICY_SERVER_PORT --print_level=1 \
         --tpm_device=$TPM_DEVICE \
         --seal_hierarchy_file_name=$SEAL_STORE \
@@ -124,7 +124,7 @@ echo "$EXECUTE_DIR/cf_utility.exe \
         --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
         --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
         --data_dir=$EXAMPLE_DIR/ \
-        --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+        --certifier_service_URL='$POLICY_SERVER_ADDRESS' \
         --service_port=$POLICY_SERVER_PORT  --print_level=1 \
         --trust_anchors=$EXAMPLE_DIR/cf_data/my_certs \
         --tpm_device=$TPM_DEVICE \
@@ -144,7 +144,7 @@ $EXECUTE_DIR/cf_utility.exe \
       --symmetric_key_algorithm=$SYMMETRIC_ENCRYPTION_ALGORITHM \
       --public_key_algorithm=$ASYMMETRIC_ENCRYPTION_ALGORITHM \
       --data_dir=$EXAMPLE_DIR/ \
-      --certifier_service_URL=$POLICY_SERVER_ADDRESS \
+      --certifier_service_URL="$POLICY_SERVER_ADDRESS" \
       --service_port=$POLICY_SERVER_PORT --print_level=1 \
       --tpm_device=$TPM_DEVICE \
       --seal_hierarchy_file_name=$SEAL_STORE \
