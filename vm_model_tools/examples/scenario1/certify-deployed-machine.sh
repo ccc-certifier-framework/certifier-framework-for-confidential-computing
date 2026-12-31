@@ -31,7 +31,7 @@ echo "Arguments processed" >> $DEBUG_LOG_NAME
 
 # ------------------------------------------------------------------------------
 
-TA="$DATA_DIR""cf_data/my_certs"
+T1="$DATA_DIR""cf_data/my_certs"
 
 if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
 

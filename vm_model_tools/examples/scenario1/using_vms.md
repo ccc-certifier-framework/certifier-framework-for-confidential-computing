@@ -1111,7 +1111,7 @@ systemctl enable --now ssh.service
   scp $HOST_CERTIFIER_ROOT/utilities/cert_utility.exe root@$VM_IP:$VM_APP_DIR/bin
   scp $HOST_CERTIFIER_ROOT/utilities/key_utility.exe root@$VM_IP:$VM_APP_DIR/bin
 
-  # Scripts
+  # Script staging
   scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@$VM_IP:$VM_APP_DIR/scripts
@@ -1119,14 +1119,25 @@ systemctl enable --now ssh.service
   scp $HOST_EXAMPLE_DIR/startup-script.sh  root@$VM_IP:$VM_APP_DIR/scripts
   scp $HOST_EXAMPLE_DIR/startup-service.service  root@$VM_IP:$VM_APP_DIR/scripts
 
+  # Direct script
+  scp $HOST_EXAMPLE_DIR/run-vm-application.sh  root@$VM_IP:/scripts
+  scp $HOST_EXAMPLE_DIR/arg-processing.inc  root@$VM_IP:/scripts
+  scp $HOST_EXAMPLE_DIR/obtain-application-secrets.sh  root@$VM_IP:/scripts
+  scp $HOST_EXAMPLE_DIR/certify-deployed-machine.sh  root@$VM_IP:/scripts
+  scp $HOST_EXAMPLE_DIR/startup-script.sh  root@$VM_IP:/scripts
+  scp $HOST_EXAMPLE_DIR/startup-service.service  root@$VM_IP:/scripts
 
-  # Certifier files
+  # Certifier file staging
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:$VM_APP_DIR/$POLICY_CERT_FILE_NAME
   echo $DOMAIN_NAME > $VM_INITRAM_DIR/domain_name
   scp $VM_INITRAM_DIR/domain_name root@$VM_IP:$VM_APP_DIR
   # On VHD
   cp $POLICY_CERT_FILE_NAME /etc
   cp domain_name /etc
+
+  # Certifier direct
+  scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:/etc
+  scp $VM_INITRAM_DIR/domain_name root@$VM_IP:/etc
 
   # The following files are only needed for the simulated_enclave
   scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
