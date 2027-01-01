@@ -1138,6 +1138,7 @@ systemctl enable --now ssh.service
   # Certifier direct
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:/etc
   scp $VM_INITRAM_DIR/domain_name root@$VM_IP:/etc
+  scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@$VM_IP:/usr/bin
 
   # The following files are only needed for the simulated_enclave
   scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data

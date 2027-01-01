@@ -726,6 +726,7 @@ bool certifier::framework::cc_trust_manager::initialize_new_domain(
     printf("%s() error, line %d, can't add_or_update domain\n",
            __func__,
            __LINE__);
+    printf("initialize_new_domain: %s:%d\n", host_url.c_str(), port);
     return false;
   }
 
@@ -869,11 +870,13 @@ bool certifier::framework::cc_trust_manager::certify(
 
   if (!c->certify_domain(purpose_)) {
     printf("%s() error, line %d, can't certify domain\n", __func__, __LINE__);
+    printf("certify %s:%d\n", c->host_.c_str(), c->port_);
     return false;
   }
 
   if (!save_store()) {
     printf("%s() error, line %d, Can't save store\n", __func__, __LINE__);
+    printf("certify %s:%d\n", c->host_.c_str(), c->port_);
     return false;
   }
 
@@ -2551,9 +2554,11 @@ bool certifier::framework::certifiers::certify_domain(const string &purpose) {
   // Open socket and send request.
   int sock = -1;
   if (!open_client_socket(host_, port_, &sock)) {
-    printf("%s() error, line: %d, Can't open request socket\n",
+    printf("%s() error, line: %d, Can't open request socket %s:%d\n",
            __func__,
-           __LINE__);
+           __LINE__,
+           host_.c_str(),
+           port_);
     return false;
   }
 

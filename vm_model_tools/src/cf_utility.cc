@@ -1024,6 +1024,7 @@ int main(int an, char **av) {
                __func__,
                __LINE__,
                FLAGS_policy_domain_name.c_str());
+        printf("Calling trust_manager->certify %s: %d\n", FLAGS_certifier_service_URL.c_str(), FLAGS_service_port);
         ret = 1;
         goto done;
       }
