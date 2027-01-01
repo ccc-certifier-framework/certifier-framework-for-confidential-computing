@@ -1162,7 +1162,7 @@ systemctl enable --now ssh.service
   # simple server only
    cd service
    ../run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
-   -pk 0 -dn dom0 pn cf-utility -pfn policy.bin  -remote-vm 1
+   -pk 0 -dn dom0 pn cf-utility -pfn policy.bin  -remote-vm 1 -psa "192.168.122.1"
 
    /home/jlm/src/github.com/certifier-framework-for-confidential-computing/certifier_service/simpleserver  --policy_key_file=policy_key_file  --policy_cert_file=policy_cert_file.dom0 --policyFile=policy.bin --readPolicy=true
 
