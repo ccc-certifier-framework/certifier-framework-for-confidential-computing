@@ -208,6 +208,9 @@ echo ""
 echo "run-deployment-keyserver.sh"
 ./run-deployment-keyserver.sh $ALLARGS         	# working
 
+echo "generate-and-store-secret-for-deployment.sh"
+./generate-and-store-secret-for-deployment.sh $ALLARGS # working
+
 if [[ $REMOTE_VM -eq 0 ]]; then
   echo ""
   echo "Local test"
@@ -215,9 +218,6 @@ if [[ $REMOTE_VM -eq 0 ]]; then
   echo ""
   echo "certify-deployed-machine.sh"
   ./certify-deployed-machine.sh $TA		# working
-
-  echo "generate-and-store-secret-for-deployment.sh"
-  ./generate-and-store-secret-for-deployment.sh $ALLARGS # working
 
   echo ""
   echo "obtain-application-secrets.sh"

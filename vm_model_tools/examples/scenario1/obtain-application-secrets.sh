@@ -26,10 +26,10 @@ echo "Arguments processed" >> $DEBUG_LOG_NAME
 
 # ----------------------------------------------------------------------------------
 
-if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
-
 CLIENT_IN_FILE="./cf_data/client.in"
 CLIENT_OUT_FILE="./cf_data/client.out"
+
+if [[ $ENABLE_DEBUG_LOG -eq 1 ]] ; then
 
 echo "" >> $DEBUG_LOG_NAME
 echo "Calling keyclient" >> $DEBUG_LOG_NAME
@@ -59,9 +59,6 @@ echo "key retrieved" >> $DEBUG_LOG_NAME
 echo "" >> $DEBUG_LOG_NAME
 
 else
-
-CLIENT_IN_FILE="./cf_data/client.in"
-CLIENT_OUT_FILE="./cf_data/client.out"
 
 echo ""
 echo "Calling keyclient"

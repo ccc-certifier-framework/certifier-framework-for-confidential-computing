@@ -44,6 +44,8 @@ you continue:
 
 ```script
 
+  export CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export EXAMPLE_DIR=$CERTIFIER_ROOT/vm_model_tools/examples/scenario1
   export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
   export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
   export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
@@ -57,7 +59,6 @@ you continue:
   export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
   export VM_IP="192.168.122.50"
   export HOST_IP="192.168.122.1"
-  export EXAMPLE_DIR=$HOST_EXAMPLE_DIR
 
 ```
 All these, except for $VM_APP_DIR, refer to files on the Host system.
@@ -1164,7 +1165,38 @@ systemctl enable --now ssh.service
    ../run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
    -pk 0 -dn dom0 pn cf-utility -pfn policy.bin  -remote-vm 1 -psa "192.168.122.1"
 
+   $HOST_CERTIFIER_ROOT/certifier_service/simpleserver \
+            --host="192.168.122.1" \
+            --policy_key_file="policy_key_file" \
+            --policy_cert_file="policy_cert_file.dom0" \
+            --policyFile="policy.bin" \
+            --readPolicy=true > certout.txt &
+
    /home/jlm/src/github.com/certifier-framework-for-confidential-computing/certifier_service/simpleserver  --policy_key_file=policy_key_file  --policy_cert_file=policy_cert_file.dom0 --policyFile=policy.bin --readPolicy=true
+
+  CLIENT_IN_FILE="./cf_data/client.in"
+  CLIENT_OUT_FILE="./cf_data/client.out"
+
+  /usr/bin/cf_key_client.exe \
+    --policy_domain_name=dom0 \
+    --encrypted_cryptstore_filename=cryptstore.dom0.deployed \
+    --enclave_type=simulated-enclave \
+    --policy_store_filename=policy_store.dom0.deployed \
+    --policy_key_cert_file=/etc/policy_cert_file.dom0 \
+    --data_dir="/home/certifier/" \
+    --resource_name=key-client-test-key \
+    --version=0 \
+    --input_format=raw \
+    --output_format=raw \
+    --input_file=$CLIENT_IN_FILE \
+    --output_file=$CLIENT_OUT_FILE \
+    --action=retrieve \
+    --key_server_url="192.168.122.1" \
+    --key_server_port=8120 \
+    --tpm_device="" \
+    --seal_hierarchy_file_name="" \
+    --quote_hierarchy_file_name=""
+
 
 
    LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/teelib:$LD_LIBRARY_PATH
