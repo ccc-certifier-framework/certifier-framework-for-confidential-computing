@@ -19,10 +19,10 @@ function run-policy-server() {
   echo " "
   echo "run-policy-server"
 
-  if [[ $DEPLOYMENT_ENCLAVE_TYPE != "simulated-enclave" && $DEPLOYED_ENCLAVE_TYPE != "sev-enclave" ]] ; then
-    echo "Unsupported enclave type: $DEPLOYED_ENCLAVE_TYPE"
-    exit
-  fi
+  #if [[ $DEPLOYMENT_ENCLAVE_TYPE != "simulated-enclave" && $DEPLOYED_ENCLAVE_TYPE != "sev-enclave" ]] ; then
+  #  echo "Unsupported enclave type: $DEPLOYED_ENCLAVE_TYPE"
+  #  exit
+  #fi
 
    export LD_LIBRARY_PATH=/usr/local/lib
    export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$CERTIFIER_ROOT/certifier_service/teelib
@@ -36,17 +36,20 @@ function run-policy-server() {
    pushd $EXAMPLE_DIR/service
      if [[ $VERBOSE -eq 1 ]]; then
        echo "$CERTIFIER_ROOT/certifier_service/simpleserver \
+              --host="$POLICY_SERVER_ADDRESS" \
               --policy_key_file=$POLICY_KEY_FILE_NAME \
               --policy_cert_file=$POLICY_CERT_FILE_NAME \
               --policyFile=$POLICY_FILE_NAME \
               --readPolicy=true > cert.out &"
        $CERTIFIER_ROOT/certifier_service/simpleserver \
+            --host="$POLICY_SERVER_ADDRESS" \
             --policy_key_file=$POLICY_KEY_FILE_NAME \
             --policy_cert_file=$POLICY_CERT_FILE_NAME \
             --policyFile=$POLICY_FILE_NAME \
             --readPolicy=true > certout.txt &
      else
        $CERTIFIER_ROOT/certifier_service/simpleserver \
+            --host="$POLICY_SERVER_ADDRESS" \
             --policy_key_file=$POLICY_KEY_FILE_NAME \
             --policy_cert_file=$POLICY_CERT_FILE_NAME \
             --policyFile=$POLICY_FILE_NAME \

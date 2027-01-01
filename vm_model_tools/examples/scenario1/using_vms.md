@@ -1139,6 +1139,8 @@ systemctl enable --now ssh.service
   scp $HOST_EXAMPLE_DIR/provisioning/$POLICY_CERT_FILE_NAME root@$VM_IP:/etc
   scp $VM_INITRAM_DIR/domain_name root@$VM_IP:/etc
   scp $HOST_CERTIFIER_ROOT/vm_model_tools/src/cf_utility.exe root@$VM_IP:/usr/bin
+  scp -r $HOST_EXAMPLE_DIR/cf_data root@$VM_IP:/home/certifier
+  scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement root@$VM_IP:/home/certifier/cf_data
 
   # The following files are only needed for the simulated_enclave
   scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
@@ -1158,7 +1160,20 @@ systemctl enable --now ssh.service
   ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
    -pk 0 -dn dom0 -pn cf-utility -pfn policy.bin  -remote-vm 1
   # simple server only
-  ./run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
+   cd service
+   ../run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
    -pk 0 -dn dom0 pn cf-utility -pfn policy.bin  -remote-vm 1
+
+   /home/jlm/src/github.com/certifier-framework-for-confidential-computing/certifier_service/simpleserver  --policy_key_file=policy_key_file  --policy_cert_file=policy_cert_file.dom0 --policyFile=policy.bin --readPolicy=true
+
+
+   LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/teelib:$LD_LIBRARY_PATH
+   LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/graminelib:$LD_LIBRARY_PATH
+   LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/tpmlib:$LD_LIBRARY_PATH
+   LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/oelib:$LD_LIBRARY_PATH
+   LD_LIBRARY_PATH=$HOST_EXAMPLE_DIR/certifier_service/isletlib:$LD_LIBRARY_PATH
+
+   ldconfig $HOST_EXAMPLE_DIR/certifier_service/teelib $HOST_EXAMPLE_DIR/certifier_service/graminelib $HOST_EXAMPLE_DIR/certifier_service/tpmlib $HOST_EXAMPLE_DIR/certifier_service/oelib $HOST_EXAMPLE_DIR/certifier_service/isletlib
+   sudo ss -tunlp
 
 ```
