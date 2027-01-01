@@ -1151,8 +1151,14 @@ systemctl enable --now ssh.service
   #scp $HOST_EXAMPLE_DIR/provisioning/ask.der root@$VM_IP:$VM_APP_DIR/cf_data
   #scp $HOST_EXAMPLE_DIR/provisioning/vcek.der root@$VM_IP:$VM_APP_DIR/cf_data
 
-  # Running the tests on host
+  # Running the tests on host new key
   ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
+   -pk 1 -pn cf-utility -pfn policy.bin  -remote-vm 1
+  # Running the tests on host retain key
+  ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
+   -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
+  # simple server only
+  ./run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
    -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
 
 ```
