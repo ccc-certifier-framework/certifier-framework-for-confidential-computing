@@ -606,94 +606,164 @@ commands you use and the argument to the flags should match your actual
 environment.
 
 
-#### Tests where deployed machine is in a different VM
+## Tests with the VM Appliance
 
-Make sure you've installed busybox
-```script
-sudo apt update
-sudo apt install busybox-static
-# or
-sudo apt install busybox
-```
+Tne VM appliance is a VM whose "root" files are in initrg.img.  The initrd
+in-memory disk is retained and there is NO switch to a "real" disk.  As a
+result, in direct boot, we need only measure vmlinuz and initrd.img to
+measure the security critical parts of the VM, including all its programs, the
+libraries they use, and the policy key cert.
 
-Make sure you've built a VHD, if not:
+Right now, building the VM appliance is manual and very cumbersome.  The
+procedure is described in "using-vms.md.  This manual procedure will
+be replaced by scripts soon.
 
-```script
-qemu-img create -f qcow2 /var/lib/libvirt/images/template.qcow 25G
-qemu-img create -f qcow2 -b /var/lib/libvirt/images/template.qcow /var/lib/libvirt/images/CC-VM-disk.qcow
-```
+There are two tests described below for such a VM appliance.  The first
+uses the simulated enclave so it can be performed on a machine without
+SEV.  The second can only be done on an sev enabled machine.
 
-If you have not installed the VM the scripts build:
+This will all be considerably simplified when I have scripts to build the
+VM appliance "automatically."  Stay tuned.
 
-```script
-virt-install \
-  --name my-vm \
-  --memory 2048 \
-  --vcpus 2 \
-  --disk path=/var/lib/libvirt/images/CC-VM-disk.qcow,bus=virtio \
-  --location $EXAMPLE_DIR,kernel=vmlinuz,initrd=new_initrd.img \
-  --extra-args "console=ttyS0 root=/dev/vda1" \
-  --nographic \
-  --launchSecurity sev,policy=0x1 \
-  --network bridge=br0,model=virtio,rom.bar=off
-```
 
-If your deployed machine is in another VM, after the scripts have built a
-kernel, and initrd and you've installed them, as above, do the following.
+#### Tests with the VM appliance using the simulated enclave
 
-On the deployment machine, after compiling cf, set up the deployment stuff:
+The easiest way to start is to run the simulated-enclave test as above.
+This will generate the keys and policy, some of which are needed
+by the VM appliance.
 
-```script
-  ./run-test-scenario1.sh -tt real -bss 0 -ccf 0 -loud 1 -dn dom0 \
-   -pn cf-utility -pk 1 -et1 "simulated-enclave" -et2 "sev-enclave" \
-   -build-vm 1 -pfn sev_policy.bin -migrate no -smt yes -tcb 0xd517000000000003 \
-   -remote-vm 1
+To build the VM appliance, follow the instructions in using_vms.md.
+This will be replaced by a script.  One advantage of the procedure
+described there is that you actually buid two VMs: one for staging files and
+the "real" VM appliance with initrd.  The second VM is very useful for
+debugging.
 
-```
+Thus, there are three machines involved: (1) the "host machine" which runs
+KVM on which the development files and certifier are loaded and compiled
+as outlined above, (2) the VM appliance and (3) a mirrored VHD backed VM
+(the VHD VM) which you can use for testing and staging files.
 
-Finally, start the VM:
+To build the VM appliance you will need the policy certificate and domain name
+you generated in the original simulated-enclave test before you
+build the VM appliance.  Follow the instructions in using_vms.md.
+
+We assume, here, that you have loaded all the runtime variables
+at the start of using_vms.md, namely:
 
 ```script
- virsh start my-vm
+  export CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export EXAMPLE_DIR=$CERTIFIER_ROOT/vm_model_tools/examples/scenario1
+  export HOST_CERTIFIER_ROOT=/home/jlm/src/github.com/certifier-framework-for-confidential-computing
+  export HOST_EXAMPLE_DIR=$HOST_CERTIFIER_ROOT/vm_model_tools/examples/scenario1
+  export VM_INITRAM_DIR=$HOST_EXAMPLE_DIR/tmp
+  export VM_INITRAM_CUSTOM_FOLDER=$VM_INITRAM_DIR/custom_init
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export HOST_LIB=/usr/lib/x86_64-linux-gnu
+  export VM_APP_DIR=/home/certifier
+  export WRITEABLE_FS=certifier_writable_disk.img
+  export VM_IMAGES=$HOST_EXAMPLE_DIR/vm_images
+  export DOMAIN_NAME=dom0
+  export POLICY_CERT_FILE_NAME=policy_cert_file.dom0
+  export VM_IP="192.168.122.50"
+  export HOST_IP="192.168.122.1"
+```
+The VM_IP is assigned by KVM, so check it on the VM first by running:
+
+```script
+  ip addr
+```
+On your host machine, copy the files generated for the simulated-enclave into the
+writeable filesystem mounted on /home..
+
+```script
+  scp $HOST_EXAMPLE_DIR/cf_data/attest_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/platform_key_file.bin  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/cf_utility.measurement  root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/cf_data/platform_attest_endorsement.bin   root@$VM_IP:$VM_APP_DIR/cf_data
 ```
 
-The scripts installed in the VM by the build scripts should do the rest.
+After killing any certifier service instances (simpleserver) on the host, start a new one:
+
+```script
+   pushd $HOST_EXAMPLE_DIR/service
+
+   $HOST_CERTIFIER_ROOT/certifier_service/simpleserver \
+      --host="192.168.122.1" \
+      --policy_key_file="policy_key_file" \
+      --policy_cert_file="policy_cert_file.dom0" \
+      --policyFile="policy.bin" \
+      --readPolicy=true > certout.txt &
+
+   popd
+```
+
+Now start the VM with KVM.  For now, log in as root (the password is certifier);
+eventually, you need not log in, the test will run from the startup script in
+the VM.  You should also have built a writeable file system (mounted on /home)
+as desctibed in the using_vms.md document.
+
+The, on the VM, start the test:
+
+```script
+  cd /scripts
+  ./run-vm-application.sh
+```
+
+This will create a log file in /scripts/app-debug.log as well as the usual certifier
+files in /home/certifier.  It will also place the test arguments in run-vm-arg-list.txt,
+which is useful for debugging, if something goes wrong.
+
+
+#### Tests with the VM appliance with a real SEV machine using sev-enclave
+
+To run the test on a real SEV host, there are several additional steps required.
+
+First, obtain the ARK, ASK and VCEK certificates by calling snpguest on the host
+as described in the using_vms.md document.  Then copy them to the writeable FS.
+
+```script
+  scp $HOST_EXAMPLE_DIR/provisioning/ark.der root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/provisioning/ask.der root@$VM_IP:$VM_APP_DIR/cf_data
+  scp $HOST_EXAMPLE_DIR/provisioning/vcek.der root@$VM_IP:$VM_APP_DIR/cf_data
+```
+
+You will also need the ARK cert on the host for policy generation.  During policy
+generation, you will need to measure the vm appliance with sev-snp-measure.  This
+will be done automatically in "measure-vm-programs.sh" eventually.
+
+```script
+  $MEASURE_PROG_DIR/sev-snp-measure.py --mode snp --vcpu-family $CPU_FAMILY \
+      --vcpu-model $CPU_MODEL --vcpu-stepping $CPU_STEPPING \
+      --ovmf $OVMF_LOCATION --kernel $VM_KERNEL_FILE_NAME --initrd $VM_INITRAM_FILE_NAME \
+      --vcpus $NVCPUS --vmm-type $VMM_TYPE --output-format hex > $SEV_MEASUREMENT_FILE_NAME
+```
+
+You will also have to build the VM (using virt-install) and run it with additional arguments.
+Details to follow.  Changing the variable, DEPLOYED_ENCLAVE_TYPE, in
+run-vm-application.sh as follows:
+
+```script
+  DEPLOYED_ENCLAVE_TYPE="simulated-enclave"
+
+  # to
+
+  DEPLOYED_ENCLAVE_TYPE="sev-enclave"
+```
+
+Then run run-vm-appliance.sh as above.
+
+That was easy, huh?
 
 
 ### Rerunning the test script
 
 After you run the test the first time, you need not re-compile the certifier,
-remeasure the VM (if you use a real sev machine) or install the device driver
-(if you use a simulated environment). To rerun the tests again, again make
-sure you are root and have defined CERTIFIER_ROOT and EXAMPLE_DIR as mentioned
-above.  It's a good idea to clean the app files and kill any residual test
-created in earlier runs by typing in $EXAMPLE_DIR as root:
+remeasure the VM (unless you've changed or added files in initrd) or install
+the device driver.
+
+Clean up old runs on the VM by:
 
 ```shell
   ./clean-files.sh
   ./cleanup.sh
 ```
-
-Then, as root, you can rerun the test by typing:
-
-```shell
-  # for real sev with a VM built by the scripts
-  ./run-test-scenario1.sh  -tt real -bss 0 -ccf 0 -loud 1 -dn dom0 \
-   -pn cf-utility -pk 1 -sev-dev /dev/sev -sev-mfn ./sev.measurement \
-   -initram-mfn ../initrd.img -kernel-mfn ../vmlinuz \
-   -ovmf-loc /usr/share/ovmf/OVMF.amdsev.fd  -et2 "sev-enclave" \
-   -et1 "simulated-enclave" -et2 "sev-enclave"
-
-  # for real sev with pre-built VM (AWS or user supplied)
-  ./run-test-scenario1.sh  -tt real -bss 0 -ccf 0 -loud 1 -dn dom0 \
-   -pn cf-utility -pk 1 -sev-dev /dev/sev -sev-mfn ./sev.measurement 
-
-  # for simulated sev
-  ./run-test-scenario1.sh  -tt simulated -bss 0 -ccf 0 -loud 1 -dn dom0 -pn cf-utility -pk 1 -et1 "simulated-enclave" -et2 "sev-enclave"
-```
-
-The clean-files.sh script will not delete the sev.measurment file you prepared
-for a real sev environment nor will you need to rerun the cpuid.exe -sev-parameters
-if you built your own VM BUT you do need to redo those steps if you build a new
-VM or switch target machine environments.
-
