@@ -93,20 +93,21 @@ ALLARGS="$ALLSIMARG1 $ALLSIMARG2 $ALLSIMARG3 $ALLSIMARG4 $ALLSIMARG5 $ALLSIMARG6
 
 echo "$ALLARGS" > run-vm-arg-list.txt
 
+pushd $DATA_DIR
+  echo "" >> $DEBUG_LOG_NAME
+  echo "Running consolidated test with $ALLARGS" >> $DEBUG_LOG_NAME
+  echo "" >> $DEBUG_LOG_NAME
 
-echo "" >> $DEBUG_LOG_NAME
-echo "Running consolidated test with $ALLARGS" >> $DEBUG_LOG_NAME
-echo "" >> $DEBUG_LOG_NAME
+  sleep 3
+  echo "" >> $DEBUG_LOG_NAME
+  echo "$SCRIPT_DIR/certify-deployed-machine.sh $ALLARGS" >> $DEBUG_LOG_NAME
+  $SCRIPT_DIR/certify-deployed-machine.sh $ALLARGS >> $DEBUG_LOG_NAME
 
-sleep 3
-echo "" >> $DEBUG_LOG_NAME
-echo "$SCRIPT_DIR/certify-deployed-machine.sh $ALLARGS" >> $DEBUG_LOG_NAME
-$SCRIPT_DIR/certify-deployed-machine.sh $ALLARGS >> $DEBUG_LOG_NAME
-
-sleep 2
-echo "" >> $DEBUG_LOG_NAME
-echo "$SCRIPT_DIR/obtain-application-secrets.sh $ALLARGS" >> $DEBUG_LOG_NAME
-$SCRIPT_DIR/obtain-application-secrets.sh $ALLARGS >> $DEBUG_LOG_NAME
+  sleep 2
+  echo "" >> $DEBUG_LOG_NAME
+  echo "$SCRIPT_DIR/obtain-application-secrets.sh $ALLARGS" >> $DEBUG_LOG_NAME
+  $SCRIPT_DIR/obtain-application-secrets.sh $ALLARGS >> $DEBUG_LOG_NAME
+popd
 
 echo "" >> $DEBUG_LOG_NAME
 echo "Done: run-vm-application.sh" >> $DEBUG_LOG_NAME

@@ -1084,6 +1084,8 @@ systemctl enable --now ssh.service
 
 ### Appendix testing on VHD based OS:
 
+Here are some copy/test commands for testing. you are not expected to understand this.
+
 ```script
 
   # Variables
