@@ -1153,12 +1153,12 @@ systemctl enable --now ssh.service
 
   # Running the tests on host new key
   ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
-   -pk 1 -pn cf-utility -pfn policy.bin  -remote-vm 1
+   -pk 1 -dn dom0 -pn cf-utility -pfn policy.bin  -remote-vm 1
   # Running the tests on host retain key
   ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
-   -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
+   -pk 0 -dn dom0 -pn cf-utility -pfn policy.bin  -remote-vm 1
   # simple server only
   ./run-policy-server.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
-   -pk 0 -pn cf-utility -pfn policy.bin  -remote-vm 1
+   -pk 0 -dn dom0 pn cf-utility -pfn policy.bin  -remote-vm 1
 
 ```

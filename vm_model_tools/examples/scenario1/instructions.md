@@ -135,14 +135,14 @@ After defining the CERTIFIER_ROOT and EXAMPLE_DIR variables:
 Compile:
 
 ```shell
-  ./run-test-scenario1.sh  -bss 0 -ccf 1 -loud 1 -dn dom0 -pn cf-utility -pk 1 \
+  ./run-test-scenario1.sh  -bss 0 -ccf 1 -loud 1 clean 1 -dn dom0 -pn cf-utility -pk 1 \
     -just-compile 1 -tt simulated
 ````
 
 Run: 
 
 ```shell
-  ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -et2 simulated-enclave \
+  ./run-test-scenario1.sh  -bss 0 -ccf 0 -loud 1 -dn dom0 -et2 simulated-enclave \
    -pk 1 -pn cf-utility -pfn policy.bin
 ```
 
