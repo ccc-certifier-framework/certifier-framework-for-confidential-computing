@@ -227,40 +227,7 @@ Host system:
 
 ```
 
-### Step 3 - Enable networking
-
-Note: This is done automatically  by the scripts and is included as
-informative.  Generally, you should NOT do this and skip to step 4.
-
-In the running VM you started up:
-
-```script
-
-  # Normally, enp1s0 is the ethernet device the NAT sets up.
-
-  # Note: You only have to do this if the NW hasn't started in the VM
-  # In the VM, if you can ping, say microsoft.com, you should skip to
-  # installing  SW in the VM.
-  # Normally, enp1s0 is the ethernet device the NAT sets up.
-  # ip link set enp1s0 up
-  ip address add 192.168.122.1 dev enp1s0
-  ip link add br0 type bridge
-  ip link set br0 up
-  ip link set enp1s0 master br0
-  netplan apply
-  resolvectl
-
-  # useful commands:
-  #   virsh net-dumpxml default
-  #   ip route show
-  #   iptables -vnL
-  #   ip addr
-  #   ls /sys/class/net
-  #   virsh list --all
-
-```
-
-### Step 4 - Install some software in the VM
+### Step 3 - Install some software in the VHD-based VM
 
 You may have to install snpguest on VHD on your VHD.
 (See note below).
@@ -310,8 +277,6 @@ pushd $SNPTOOL_DIR/target/release
 popd
 
 ```
-
-
 #### Set up staging directories and install some software on the VHD
 
 Set up some directories on the VHD for future use:
@@ -368,7 +333,7 @@ already installed on the Host system:
 
 ```
 
-### Step 5 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
+### Step 4 - Copy the programs, scripts, files and libraries you need to the VHD image staging area
 
 Note that in the scripts to build the VM, this all happens automatically.
 
@@ -489,7 +454,7 @@ Copy the staged files to their final destination on the VM.
 ### TODO: Someday, we should reduce the final initrd filesystem size by removing unnecessary files.
 
 
-### Step 6 - Unpack initrd on Host system
+### Step 5 - Unpack initrd on Host system
 
 The next few steps should be performed as root.
 
@@ -572,7 +537,7 @@ You should see something like this:
   drwxr-xr-x  4 jlm jlm 4096 Nov  3 12:08 var
 
 
-### Step 7 - Copy the needed files from the intermediate VHD staging areas to the target initrd
+### Step 6 - Copy the needed files from the intermediate VHD staging areas to the target initrd
 
 Now move the files from the VHD to the initrd, we have to tar on VHD first to
 preserve symbolic links.
@@ -684,8 +649,7 @@ Fix fstab and journald for systemd:
 
 ```
 
-
-### Step 8 - Make a new virtual file system
+### Step 7 - Make a new virtual file system
 
 We create and format a VHD which will be mounted as /home and used as writable filesystem
 by certifier applications.
@@ -723,7 +687,7 @@ by certifier applications.
 
 ```
 
-### Step 9 - Modify the init script in the initrd filesystem
+### Step 8 - Modify the init script in the initrd filesystem
 
 Make changes to init ($VM_INITRAM_CUSTOM_FOLDER/init) to ensure it remains the
 root file system in the target VM.  init mounts a  writable filesystem is at /root.
@@ -782,12 +746,7 @@ The "/usr/bin/bash" line is for debugging, you can comment it out or just exit f
 when it runs.
 
 
-### Step 10 - Disable logins and services in the final VM
-
-Later.
-
-
-### Step 11 - Repack initrd
+### Step 9 - Repack initrd
 
 Recompress initrd.img.  On the host:
 
@@ -804,7 +763,7 @@ your module names (e.g., virtio_blk, virtio_net) are listed in
 ```
 
 
-### Step 12 - Copy the resulting kernel image and initrd for distribution
+### Step 10 - Copy the resulting kernel image and initrd for distribution
 
 ```script
 
@@ -824,7 +783,13 @@ Congratulations, you now you have the files for your target VM in $VM_IMAGES.
 Now, follow the instructions in instructions.md for the test.
 
 
-### Start the constructed VM
+### Later - Disable logins and services in the final VM
+
+
+-------------------------------------------------
+
+
+###  Appendix background KVM instructions
 
 
 To build a boot image under KVM with the vmlinuz and initrd.img you built:
@@ -1209,5 +1174,41 @@ Here are some copy/test commands for testing. you are not expected to understand
 
    ldconfig $HOST_EXAMPLE_DIR/certifier_service/teelib $HOST_EXAMPLE_DIR/certifier_service/graminelib $HOST_EXAMPLE_DIR/certifier_service/tpmlib $HOST_EXAMPLE_DIR/certifier_service/oelib $HOST_EXAMPLE_DIR/certifier_service/isletlib
    sudo ss -tunlp
+
+```
+
+## Old and out of date instructions
+
+
+### Step 3 - Enable networking
+
+Note: This is done automatically  by the scripts and is included as
+informative.  Generally, you should NOT do this and skip to step 4.
+
+In the running VM you started up:
+
+```script
+
+  # Normally, enp1s0 is the ethernet device the NAT sets up.
+
+  # Note: You only have to do this if the NW hasn't started in the VM
+  # In the VM, if you can ping, say microsoft.com, you should skip to
+  # installing  SW in the VM.
+  # Normally, enp1s0 is the ethernet device the NAT sets up.
+  # ip link set enp1s0 up
+  ip address add 192.168.122.1 dev enp1s0
+  ip link add br0 type bridge
+  ip link set br0 up
+  ip link set enp1s0 master br0
+  netplan apply
+  resolvectl
+
+  # useful commands:
+  #   virsh net-dumpxml default
+  #   ip route show
+  #   iptables -vnL
+  #   ip addr
+  #   ls /sys/class/net
+  #   virsh list --all
 
 ```
